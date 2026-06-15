@@ -1,0 +1,874 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>The Lectern — AI Presentation Coach</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;0,9..144,900;1,9..144,500&family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    --bg:#16120D;
+    --panel:#1f1a13;
+    --panel-2:#26201700;
+    --raise:#2a2319;
+    --line:rgba(231,213,180,0.12);
+    --line-strong:rgba(231,213,180,0.22);
+    --ink:#F3EAD8;
+    --ink-dim:#B7A88C;
+    --ink-faint:#83755C;
+    --accent:#E3A53C;
+    --accent-2:#F0C16A;
+    --accent-soft:rgba(227,165,60,0.14);
+    --good:#84C18E;
+    --warn:#E3A53C;
+    --bad:#DB6E4C;
+    --radius:14px;
+    --shadow:0 24px 60px -28px rgba(0,0,0,0.7);
+    --display:"Fraunces",Georgia,"Times New Roman",serif;
+    --body:"Hanken Grotesk",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  }
+
+  *{box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{
+    margin:0;
+    font-family:var(--body);
+    color:var(--ink);
+    background:var(--bg);
+    line-height:1.55;
+    -webkit-font-smoothing:antialiased;
+    min-height:100vh;
+    position:relative;
+    overflow-x:hidden;
+  }
+  /* atmosphere: warm glow + fine grain */
+  body::before{
+    content:"";
+    position:fixed; inset:0; z-index:-2;
+    background:
+      radial-gradient(1100px 620px at 78% -8%, rgba(227,165,60,0.16), transparent 60%),
+      radial-gradient(900px 700px at 8% 108%, rgba(120,90,40,0.12), transparent 60%),
+      linear-gradient(180deg,#16120D 0%,#14100B 100%);
+  }
+  body::after{
+    content:"";
+    position:fixed; inset:0; z-index:-1; opacity:0.045; pointer-events:none;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+
+  .wrap{max-width:880px;margin:0 auto;padding:56px 28px 96px;}
+  .wrap.report-wrap{max-width:1000px;}
+
+  /* ---------- masthead ---------- */
+  .kicker{
+    font-size:0.72rem;letter-spacing:0.34em;text-transform:uppercase;
+    color:var(--accent);font-weight:600;margin:0 0 18px;
+    display:flex;align-items:center;gap:12px;
+  }
+  .kicker::after{content:"";flex:1;height:1px;background:var(--line);}
+  h1{
+    font-family:var(--display);
+    font-weight:900;
+    font-optical-sizing:144;
+    font-size:clamp(2.6rem,7vw,4.6rem);
+    line-height:0.96;
+    letter-spacing:-0.02em;
+    margin:0 0 14px;
+  }
+  h1 em{font-style:italic;font-weight:500;color:var(--accent-2);}
+  .lede{
+    font-size:1.12rem;color:var(--ink-dim);max-width:46ch;margin:0 0 40px;
+  }
+
+  /* ---------- screens / transitions ---------- */
+  .screen{display:none;animation:rise .5s cubic-bezier(.2,.7,.2,1) both;}
+  .screen.active{display:block;}
+  @keyframes rise{from{opacity:0;transform:translateY(16px);}to{opacity:1;transform:none;}}
+  .stagger>*{animation:rise .55s cubic-bezier(.2,.7,.2,1) both;}
+  .stagger>*:nth-child(1){animation-delay:.04s;}
+  .stagger>*:nth-child(2){animation-delay:.10s;}
+  .stagger>*:nth-child(3){animation-delay:.16s;}
+  .stagger>*:nth-child(4){animation-delay:.22s;}
+  .stagger>*:nth-child(5){animation-delay:.28s;}
+  .stagger>*:nth-child(6){animation-delay:.34s;}
+
+  /* ---------- form ---------- */
+  .field{margin-bottom:26px;}
+  label.lbl{
+    display:block;font-size:0.74rem;letter-spacing:0.16em;text-transform:uppercase;
+    color:var(--ink-faint);font-weight:600;margin-bottom:9px;
+  }
+  label.lbl .hint{text-transform:none;letter-spacing:0;color:var(--ink-faint);font-weight:400;float:right;font-size:0.78rem;}
+
+  textarea,input[type=text],input[type=number],input[type=password]{
+    width:100%;background:var(--panel);color:var(--ink);
+    border:1px solid var(--line);border-radius:var(--radius);
+    font-family:var(--body);font-size:1rem;padding:14px 16px;
+    transition:border-color .2s, box-shadow .2s, background .2s;
+  }
+  textarea{min-height:230px;resize:vertical;line-height:1.7;}
+  #script{font-size:1.05rem;}
+  textarea:focus,input:focus{
+    outline:none;border-color:var(--accent);
+    box-shadow:0 0 0 4px var(--accent-soft);background:var(--raise);
+  }
+  textarea::placeholder,input::placeholder{color:var(--ink-faint);}
+
+  .dropzone{position:relative;}
+  .dropzone.drag textarea{border-color:var(--accent);border-style:dashed;background:var(--raise);}
+  .filebar{
+    display:flex;align-items:center;gap:14px;margin-top:10px;flex-wrap:wrap;
+    font-size:0.88rem;color:var(--ink-dim);
+  }
+  .filebtn{
+    display:inline-flex;align-items:center;gap:8px;cursor:pointer;
+    background:var(--raise);border:1px solid var(--line);border-radius:9px;
+    padding:8px 14px;color:var(--ink);font-weight:600;font-size:0.85rem;
+    transition:border-color .2s,transform .1s;
+  }
+  .filebtn:hover{border-color:var(--accent);}
+  .filebtn:active{transform:translateY(1px);}
+
+  .row{display:grid;grid-template-columns:1fr 1.3fr;gap:22px;}
+  @media(max-width:560px){.row{grid-template-columns:1fr;}}
+
+  /* segmented pace control */
+  .seg{display:flex;background:var(--panel);border:1px solid var(--line);border-radius:11px;padding:4px;gap:4px;}
+  .seg input{position:absolute;opacity:0;pointer-events:none;}
+  .seg label{
+    flex:1;text-align:center;padding:9px 6px;border-radius:8px;cursor:pointer;
+    font-weight:600;font-size:0.9rem;color:var(--ink-dim);transition:.18s;
+    display:flex;flex-direction:column;gap:1px;line-height:1.1;
+  }
+  .seg label small{font-weight:500;color:var(--ink-faint);font-size:0.7rem;}
+  .seg input:checked+label{background:var(--accent);color:#1a1206;}
+  .seg input:checked+label small{color:rgba(26,18,6,0.7);}
+  .seg label:hover{color:var(--ink);}
+
+  /* AI coach disclosure */
+  details.ai{
+    margin:30px 0 8px;border:1px solid var(--line);border-radius:var(--radius);
+    background:linear-gradient(180deg,var(--panel),rgba(31,26,19,0.4));overflow:hidden;
+  }
+  details.ai summary{
+    list-style:none;cursor:pointer;padding:16px 18px;display:flex;align-items:center;gap:12px;
+    font-weight:600;font-size:0.95rem;
+  }
+  details.ai summary::-webkit-details-marker{display:none;}
+  .ai-dot{width:9px;height:9px;border-radius:50%;background:var(--accent);box-shadow:0 0 12px var(--accent);}
+  details.ai summary .chev{margin-left:auto;color:var(--ink-faint);transition:transform .2s;}
+  details.ai[open] summary .chev{transform:rotate(180deg);}
+  .ai-body{padding:0 18px 18px;}
+  .ai-body p.note{font-size:0.85rem;color:var(--ink-faint);margin:2px 0 16px;}
+  .checkline{display:flex;align-items:center;gap:9px;margin-top:12px;font-size:0.88rem;color:var(--ink-dim);}
+  .checkline input{width:16px;height:16px;accent-color:var(--accent);}
+
+  /* primary button */
+  .cta{
+    display:inline-flex;align-items:center;gap:12px;margin-top:14px;
+    background:var(--accent);color:#1a1206;border:none;border-radius:12px;
+    font-family:var(--body);font-weight:700;font-size:1.05rem;
+    padding:16px 30px;cursor:pointer;letter-spacing:0.01em;
+    box-shadow:0 14px 30px -12px rgba(227,165,60,0.6);
+    transition:transform .12s, box-shadow .2s, background .2s;
+  }
+  .cta:hover{transform:translateY(-2px);box-shadow:0 20px 40px -14px rgba(227,165,60,0.7);background:var(--accent-2);}
+  .cta:active{transform:translateY(0);}
+  .cta:disabled{opacity:.55;cursor:default;transform:none;box-shadow:none;}
+  .cta .arr{font-size:1.2rem;}
+
+  .ghostbtn{
+    background:transparent;border:1px solid var(--line-strong);color:var(--ink);
+    border-radius:11px;padding:13px 22px;font-family:var(--body);font-weight:600;
+    font-size:0.95rem;cursor:pointer;transition:.18s;
+  }
+  .ghostbtn:hover{border-color:var(--accent);color:var(--accent-2);}
+
+  .err{
+    margin-top:14px;color:var(--bad);font-size:0.9rem;background:rgba(219,110,76,0.1);
+    border:1px solid rgba(219,110,76,0.3);border-radius:10px;padding:10px 14px;display:none;
+  }
+  .err.show{display:block;}
+
+  /* ---------- report ---------- */
+  .report-top{display:flex;justify-content:space-between;align-items:flex-start;gap:24px;flex-wrap:wrap;margin-bottom:8px;}
+  .report-actions{display:flex;gap:10px;flex-wrap:wrap;}
+  .report-actions .ghostbtn{padding:10px 16px;font-size:0.85rem;}
+
+  /* verdict band */
+  .verdict{
+    display:grid;grid-template-columns:1fr auto;gap:28px;align-items:center;
+    background:linear-gradient(120deg,var(--panel),rgba(38,32,23,0.6));
+    border:1px solid var(--line);border-radius:18px;padding:26px 30px;margin:22px 0 34px;
+    box-shadow:var(--shadow);
+  }
+  @media(max-width:560px){.verdict{grid-template-columns:1fr;}}
+  .verdict .v-time{font-family:var(--display);font-weight:900;font-size:clamp(2.4rem,6vw,3.4rem);line-height:1;letter-spacing:-0.02em;}
+  .verdict .v-sub{color:var(--ink-dim);margin-top:6px;font-size:0.96rem;}
+  .v-status{display:inline-flex;align-items:center;gap:8px;margin-top:12px;font-weight:600;font-size:0.85rem;padding:5px 12px;border-radius:999px;}
+  .v-status .pip{width:8px;height:8px;border-radius:50%;}
+  .v-status.good{background:rgba(132,193,142,0.14);color:var(--good);} .v-status.good .pip{background:var(--good);}
+  .v-status.warn{background:rgba(227,165,60,0.14);color:var(--accent);} .v-status.warn .pip{background:var(--accent);}
+  .v-status.bad{background:rgba(219,110,76,0.14);color:var(--bad);} .v-status.bad .pip{background:var(--bad);}
+
+  .score-stamp{text-align:center;border-left:1px solid var(--line);padding-left:28px;min-width:130px;}
+  @media(max-width:560px){.score-stamp{border-left:none;border-top:1px solid var(--line);padding-left:0;padding-top:18px;}}
+  .score-stamp .num{font-family:var(--display);font-weight:900;font-size:4rem;line-height:1;color:var(--accent-2);}
+  .score-stamp .num small{font-size:1.4rem;color:var(--ink-faint);}
+  .score-stamp .lab{font-size:0.7rem;letter-spacing:0.2em;text-transform:uppercase;color:var(--ink-faint);margin-top:4px;}
+
+  .section-kicker{font-size:0.72rem;letter-spacing:0.28em;text-transform:uppercase;color:var(--accent);font-weight:600;margin:40px 0 16px;display:flex;align-items:center;gap:12px;}
+  .section-kicker::after{content:"";flex:1;height:1px;background:var(--line);}
+
+  .metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:16px;}
+  .card{
+    background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
+    padding:20px;transition:border-color .2s, transform .2s;
+  }
+  .card:hover{border-color:var(--line-strong);transform:translateY(-3px);}
+  .card .clabel{font-size:0.7rem;letter-spacing:0.16em;text-transform:uppercase;color:var(--ink-faint);font-weight:600;}
+  .card .cval{font-family:var(--display);font-weight:600;font-size:2.3rem;line-height:1.05;margin:8px 0 2px;letter-spacing:-0.01em;}
+  .card .cval .delta{font-family:var(--body);font-size:0.8rem;font-weight:600;margin-left:8px;}
+  .delta.up{color:var(--good);} .delta.down{color:var(--bad);} .delta.flat{color:var(--ink-faint);}
+  .card .csub{font-size:0.85rem;color:var(--ink-dim);}
+
+  .tips{list-style:none;padding:0;margin:0;display:grid;gap:10px;}
+  .tips li{
+    background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--accent);
+    border-radius:10px;padding:13px 16px;font-size:0.95rem;color:var(--ink);
+  }
+  .tips li.praise{border-left-color:var(--good);}
+
+  /* AI report cards */
+  .ai-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+  @media(max-width:620px){.ai-grid{grid-template-columns:1fr;}}
+  .ai-card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:20px 22px;}
+  .ai-card h3{margin:0 0 12px;font-family:var(--display);font-weight:600;font-size:1.15rem;}
+  .ai-card ul{margin:0;padding-left:18px;display:grid;gap:8px;}
+  .ai-card li{font-size:0.95rem;color:var(--ink);}
+  .ai-summary{font-family:var(--display);font-style:italic;font-weight:500;font-size:1.3rem;line-height:1.4;color:var(--accent-2);margin:0 0 20px;}
+  .rewrite{display:grid;gap:14px;margin-top:16px;}
+  .rewrite .ro,.rewrite .ri{padding:16px 18px;border-radius:12px;font-size:0.98rem;line-height:1.6;}
+  .rewrite .ro{background:rgba(219,110,76,0.08);border:1px solid rgba(219,110,76,0.22);}
+  .rewrite .ri{background:rgba(132,193,142,0.08);border:1px solid rgba(132,193,142,0.22);}
+  .rewrite .tag{display:block;font-size:0.66rem;letter-spacing:0.18em;text-transform:uppercase;margin-bottom:7px;font-weight:700;}
+  .rewrite .ro .tag{color:var(--bad);} .rewrite .ri .tag{color:var(--good);}
+
+  .ai-loading{display:flex;align-items:center;gap:14px;color:var(--ink-dim);font-size:0.95rem;padding:8px 0;}
+  .spinner{width:18px;height:18px;border:2px solid var(--line-strong);border-top-color:var(--accent);border-radius:50%;animation:spin .8s linear infinite;}
+  @keyframes spin{to{transform:rotate(360deg);}}
+  .ai-error{color:var(--bad);background:rgba(219,110,76,0.1);border:1px solid rgba(219,110,76,0.3);border-radius:10px;padding:12px 16px;font-size:0.9rem;}
+
+  /* marked-up script */
+  .script-view{
+    background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
+    padding:26px 30px;line-height:1.85;font-size:1.05rem;white-space:normal;
+  }
+  .script-view p{margin:0 0 1em;}
+  .script-view p:last-child{margin-bottom:0;}
+  mark.filler{background:rgba(227,165,60,0.22);color:var(--accent-2);border-radius:4px;padding:0 3px;font-weight:600;}
+  .long-sentence{background:rgba(219,110,76,0.10);border-bottom:2px solid rgba(219,110,76,0.35);border-radius:2px;}
+  .legend{display:flex;gap:20px;flex-wrap:wrap;font-size:0.82rem;color:var(--ink-dim);margin:14px 0 0;}
+  .legend span{display:inline-flex;align-items:center;gap:7px;}
+  .legend .sw{width:14px;height:14px;border-radius:4px;display:inline-block;}
+
+  .approx{font-size:0.78rem;color:var(--ink-faint);font-style:italic;}
+  .keynote{font-size:0.8rem;color:var(--ink-faint);margin-top:48px;border-top:1px solid var(--line);padding-top:18px;}
+  .keynote code{background:var(--raise);padding:1px 6px;border-radius:5px;color:var(--ink-dim);}
+
+  /* ---------- print ---------- */
+  @media print{
+    body{background:#fff;color:#1a1a1a;}
+    body::before,body::after{display:none;}
+    .no-print{display:none !important;}
+    .wrap{max-width:none;padding:0;}
+    .card,.verdict,.ai-card,.script-view,.tips li{background:#fff;border-color:#ccc;box-shadow:none;}
+    .card .cval,h1,.verdict .v-time,.score-stamp .num,.ai-card h3,.ai-summary{color:#111;}
+    mark.filler{background:#f3e0b8;color:#5a4410;}
+    .section-kicker,.kicker{color:#9a6b12;}
+    .ai-summary{color:#7a5a10;}
+  }
+</style>
+</head>
+<body>
+
+<!-- ============ SETUP ============ -->
+<section id="setup" class="screen active">
+  <div class="wrap stagger">
+    <p class="kicker">Creative Monday · AI Presentation Coach</p>
+    <h1>The&nbsp;Lectern.<br><em>Read me back my talk.</em></h1>
+    <p class="lede">Paste your leadership talk and get an instant read on it — timing, pacing, filler words, clarity — plus optional AI coaching on the substance.</p>
+
+    <div class="field dropzone" id="dropzone">
+      <label class="lbl" for="script">Your script <span class="hint">paste, or drop a .txt / .md file</span></label>
+      <textarea id="script" placeholder="Paste the full text of your &quot;Effective Leadership Skills&quot; talk here…"></textarea>
+      <div class="filebar">
+        <label class="filebtn">
+          ⬆ Upload file
+          <input type="file" id="fileInput" accept=".txt,.md,.markdown,text/plain" hidden />
+        </label>
+        <span id="fileStatus"></span>
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="field">
+        <label class="lbl" for="target">Target length</label>
+        <input type="number" id="target" min="1" max="120" value="5" />
+        <span class="approx" style="display:inline-block;margin-top:6px;">minutes</span>
+      </div>
+      <div class="field">
+        <label class="lbl">Speaking pace</label>
+        <div class="seg">
+          <input type="radio" name="pace" id="paceSlow" value="110" />
+          <label for="paceSlow">Slow<small>110 wpm</small></label>
+          <input type="radio" name="pace" id="paceNorm" value="130" checked />
+          <label for="paceNorm">Normal<small>130 wpm</small></label>
+          <input type="radio" name="pace" id="paceFast" value="150" />
+          <label for="paceFast">Fast<small>150 wpm</small></label>
+        </div>
+      </div>
+    </div>
+
+    <div class="field">
+      <label class="lbl" for="fillers">Filler words <span class="hint">comma-separated</span></label>
+      <input type="text" id="fillers" value="um, uh, er, like, you know, basically, actually, literally, just, really, so, kind of, sort of, I mean" />
+    </div>
+
+    <details class="ai">
+      <summary><span class="ai-dot"></span> AI Coach <span style="color:var(--ink-faint);font-weight:400;">— optional, needs a Claude API key</span><span class="chev">▾</span></summary>
+      <div class="ai-body">
+        <p class="note">The full report works without a key. Add one to also get qualitative coaching, a rewritten passage, and a score. Your key stays in this browser and is never sent anywhere but Anthropic's API.</p>
+        <input type="password" id="apiKey" placeholder="sk-ant-…" autocomplete="off" />
+        <label class="checkline"><input type="checkbox" id="rememberKey" /> Remember this key on this device (localStorage)</label>
+      </div>
+    </details>
+
+    <button class="cta" id="analyzeBtn">Analyze my talk <span class="arr">→</span></button>
+    <div class="err" id="setupErr"></div>
+  </div>
+</section>
+
+<!-- ============ REPORT ============ -->
+<section id="report" class="screen">
+  <div class="wrap report-wrap">
+    <div class="report-top no-print">
+      <p class="kicker" style="margin-bottom:0;">Coaching Report</p>
+      <div class="report-actions">
+        <button class="ghostbtn" id="copyBtn">Copy report</button>
+        <button class="ghostbtn" id="printBtn">Download PDF</button>
+        <button class="ghostbtn" id="againBtn">↺ New analysis</button>
+      </div>
+    </div>
+
+    <div id="verdict"></div>
+
+    <p class="section-kicker">The numbers</p>
+    <div class="metrics" id="metrics"></div>
+
+    <p class="section-kicker">Quick tips</p>
+    <ul class="tips" id="tips"></ul>
+
+    <div id="aiSection"></div>
+
+    <p class="section-kicker">Your script, marked up</p>
+    <div class="legend">
+      <span><span class="sw" style="background:rgba(227,165,60,0.5);"></span> filler word</span>
+      <span><span class="sw" style="background:rgba(219,110,76,0.35);"></span> sentence over 40 words</span>
+    </div>
+    <div class="script-view" id="scriptView" style="margin-top:14px;"></div>
+
+    <p class="keynote no-print">Tip: present from a secure context if you like — run <code>python3 -m http.server</code> in this folder and open <code>http://localhost:8000/</code>. Plain <code>file://</code> works too, since this version never touches the microphone.</p>
+  </div>
+</section>
+
+<script>
+"use strict";
+
+/* ---------------- constants ---------------- */
+const LONG_SENTENCE = 40;          // words
+const STORE_KEY = "lectern:lastAttempt";
+const KEY_STORE = "lectern:apiKey";
+const MODEL = "claude-opus-4-8";
+
+const AI_SCHEMA = {
+  type: "object",
+  additionalProperties: false,
+  properties: {
+    one_line_summary: { type: "string" },
+    overall_score: { type: "integer" },
+    strengths: { type: "array", items: { type: "string" } },
+    improvements: { type: "array", items: { type: "string" } },
+    suggestions: { type: "array", items: { type: "string" } },
+    leadership_notes: { type: "string" },
+    rewritten_passage: {
+      type: "object",
+      additionalProperties: false,
+      properties: {
+        original: { type: "string" },
+        improved: { type: "string" }
+      },
+      required: ["original", "improved"]
+    }
+  },
+  required: ["one_line_summary","overall_score","strengths","improvements","suggestions","leadership_notes","rewritten_passage"]
+};
+
+/* ---------------- pure metric helpers ---------------- */
+function escapeRegex(s){ return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }
+function escapeHtml(s){ return s.replace(/[&<>]/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;" }[c])); }
+
+function getWords(text){ return text.match(/[A-Za-z0-9'’]+/g) || []; }
+
+function splitSentences(text){
+  const flat = text.replace(/\s+/g, " ").trim();
+  if (!flat) return [];
+  return flat.split(/(?<=[.!?])\s+/).filter(s => s.trim().length > 0);
+}
+
+function countSyllables(word){
+  word = word.toLowerCase().replace(/[^a-z]/g, "");
+  if (!word) return 0;
+  if (word.length <= 3) return 1;
+  word = word.replace(/(?:[^laeiouy]es|ed|[^laeiouy]e)$/, "");
+  word = word.replace(/^y/, "");
+  const m = word.match(/[aeiouy]{1,2}/g);
+  return m ? m.length : 1;
+}
+
+function fleschReadingEase(numWords, numSentences, numSyllables){
+  if (!numWords || !numSentences) return null;
+  return 206.835 - 1.015 * (numWords / numSentences) - 84.6 * (numSyllables / numWords);
+}
+function fleschLabel(score){
+  if (score == null) return "—";
+  if (score >= 80) return "very easy";
+  if (score >= 65) return "plain & clear";
+  if (score >= 50) return "fairly complex";
+  if (score >= 30) return "complex";
+  return "very dense";
+}
+
+function buildFillerRegex(list){
+  const cleaned = list.map(s => s.trim()).filter(Boolean).map(escapeRegex);
+  if (!cleaned.length) return null;
+  return new RegExp("\\b(" + cleaned.join("|") + ")\\b", "gi");
+}
+
+function countFillers(text, list){
+  const re = buildFillerRegex(list);
+  const breakdown = {};
+  let total = 0;
+  if (re){
+    let m;
+    while ((m = re.exec(text)) !== null){
+      const key = m[0].toLowerCase();
+      breakdown[key] = (breakdown[key] || 0) + 1;
+      total++;
+    }
+  }
+  return { total, breakdown };
+}
+
+function fmtTime(minutes){
+  const totalSec = Math.round(minutes * 60);
+  const mm = Math.floor(totalSec / 60);
+  const ss = totalSec % 60;
+  return mm + ":" + String(ss).padStart(2, "0");
+}
+
+function analyze(text, opts){
+  const words = getWords(text);
+  const wordCount = words.length;
+  const sentences = splitSentences(text);
+  const sentenceCount = sentences.length;
+
+  let syllables = 0;
+  for (const w of words) syllables += countSyllables(w);
+
+  // sentence length stats
+  let longest = 0, longestText = "", longCount = 0, sumLen = 0;
+  for (const s of sentences){
+    const len = getWords(s).length;
+    sumLen += len;
+    if (len > longest){ longest = len; longestText = s; }
+    if (len > LONG_SENTENCE) longCount++;
+  }
+  const avgSentence = sentenceCount ? sumLen / sentenceCount : 0;
+
+  const uniq = new Set(words.map(w => w.toLowerCase()));
+  const fillers = countFillers(text, opts.fillers);
+  const ease = fleschReadingEase(wordCount, sentenceCount, syllables);
+  const estMinutes = opts.wpm ? wordCount / opts.wpm : 0;
+
+  return {
+    wordCount, sentenceCount, syllables,
+    avgSentence, longest, longestText, longCount,
+    uniqueWords: uniq.size,
+    vocabRatio: wordCount ? uniq.size / wordCount : 0,
+    fillerTotal: fillers.total,
+    fillerBreakdown: fillers.breakdown,
+    fillerPct: wordCount ? fillers.total / wordCount : 0,
+    readingEase: ease,
+    estMinutes,
+    targetMinutes: opts.targetMinutes,
+    wpm: opts.wpm
+  };
+}
+
+function generateTips(m){
+  const tips = [];
+  const over = m.estMinutes - m.targetMinutes;
+  if (m.targetMinutes > 0){
+    if (over > m.targetMinutes * 0.1){
+      const trim = Math.round(over * m.wpm);
+      tips.push(`At ${m.wpm} wpm this runs ~${fmtTime(m.estMinutes)} — about ${fmtTime(over)} over your ${m.targetMinutes}-min target. Trim roughly ${trim} words.`);
+    } else if (over < -m.targetMinutes * 0.25){
+      tips.push(`This is well under your ${m.targetMinutes}-min target — you have room to add a story or a concrete example.`);
+    }
+  }
+  if (m.longCount > 0){
+    tips.push(`${m.longCount} sentence${m.longCount>1?"s":""} run over ${LONG_SENTENCE} words. Long sentences are hard to land out loud — consider splitting them.`);
+  }
+  // top filler
+  let topWord = null, topN = 0;
+  for (const [w,n] of Object.entries(m.fillerBreakdown)){ if (n > topN){ topN = n; topWord = w; } }
+  if (topWord && topN >= 3){
+    tips.push(`You wrote “${topWord}” ${topN} times — try cutting most of them, or replace with a deliberate pause.`);
+  }
+  if (m.fillerPct > 0.03){
+    tips.push(`Filler words are ${(m.fillerPct*100).toFixed(1)}% of your script. Tightening these makes you sound more decisive.`);
+  }
+  if (m.readingEase != null && m.readingEase < 50){
+    tips.push(`Reading ease is on the dense side (${Math.round(m.readingEase)}). Shorter words and sentences carry better for a listening audience.`);
+  }
+  if (m.avgSentence > 25){
+    tips.push(`Average sentence is ${Math.round(m.avgSentence)} words — long for speech. Aim for ~15–20 so each idea lands.`);
+  }
+  if (!tips.length){
+    tips.push({praise:true, text:"Clean read — timing, pacing, and clarity all sit in a healthy range. Now rehearse it out loud."});
+  }
+  return tips;
+}
+
+/* ---------------- script highlighting ---------------- */
+function highlightScript(text, fillerList){
+  if (!text.trim()) return "<p style='color:var(--ink-faint)'>No script provided.</p>";
+  const paras = text.split(/\n{2,}/);
+  return paras.map(para => {
+    const sentences = para.match(/[^.!?]*[.!?]+|\S[^.!?]*$/g) || [para];
+    const html = sentences.map(sent => {
+      const wc = getWords(sent).length;
+      const re = buildFillerRegex(fillerList);
+      let inner = escapeHtml(sent);
+      if (re) inner = inner.replace(re, mm => `<mark class="filler">${mm}</mark>`);
+      inner = inner.replace(/\n/g, "<br>");
+      return wc > LONG_SENTENCE ? `<span class="long-sentence">${inner}</span>` : inner;
+    }).join("");
+    return `<p>${html}</p>`;
+  }).join("");
+}
+
+/* ---------------- AI coach ---------------- */
+async function callAICoach(apiKey, text, metrics){
+  const metricLines =
+`- Word count: ${metrics.wordCount}
+- Sentences: ${metrics.sentenceCount} (avg ${metrics.avgSentence.toFixed(1)} words, longest ${metrics.longest})
+- Estimated spoken time: ${fmtTime(metrics.estMinutes)} at ${metrics.wpm} wpm (target ${metrics.targetMinutes} min)
+- Filler words: ${metrics.fillerTotal} (${(metrics.fillerPct*100).toFixed(1)}% of words)
+- Vocabulary variety: ${metrics.uniqueWords}/${metrics.wordCount} unique
+- Reading ease (approx Flesch): ${metrics.readingEase==null?"n/a":Math.round(metrics.readingEase)} (${fleschLabel(metrics.readingEase)})`;
+
+  const system = "You are an expert presentation and leadership-communication coach. You give specific, candid, actionable feedback on the substance and structure of a spoken talk — clarity of the core message, credibility, opening and closing strength, rhetorical impact, and how well it would land with a live audience. Be concrete and reference the actual text. Avoid generic praise.";
+
+  const userContent =
+`Here is the full script of a talk titled "Effective Leadership Skills", being rehearsed for a company "Creative Monday" session.
+
+COMPUTED METRICS:
+${metricLines}
+
+SCRIPT:
+"""
+${text}
+"""
+
+Coach this talk. In rewritten_passage, pick one genuinely weak sentence or passage from the script (quote it verbatim in "original") and provide a stronger version in "improved". overall_score is 1–10 for the talk as written. Keep each list to 3–5 tight, specific items.`;
+
+  const res = await fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      "x-api-key": apiKey,
+      "anthropic-version": "2023-06-01",
+      "anthropic-dangerous-direct-browser-access": "true"
+    },
+    body: JSON.stringify({
+      model: MODEL,
+      max_tokens: 4000,
+      system: system,
+      messages: [{ role: "user", content: userContent }],
+      output_config: { format: { type: "json_schema", schema: AI_SCHEMA } }
+    })
+  });
+
+  if (!res.ok){
+    let msg = `API error ${res.status}`;
+    if (res.status === 401) msg = "Invalid API key (401). Check the key and try again.";
+    else if (res.status === 429) msg = "Rate limited (429). Wait a moment and re-run.";
+    try { const e = await res.json(); if (e && e.error && e.error.message) msg += ` — ${e.error.message}`; } catch(_){}
+    throw new Error(msg);
+  }
+  const data = await res.json();
+  if (data.stop_reason === "refusal") throw new Error("The model declined to respond to this request.");
+  const block = (data.content || []).find(b => b.type === "text");
+  if (!block || !block.text) throw new Error("No content returned from the API.");
+  return JSON.parse(block.text);
+}
+
+/* ---------------- rendering ---------------- */
+function deltaHTML(curr, prev, lowerIsBetter, fmt){
+  if (prev == null || !isFinite(prev)) return "";
+  const diff = curr - prev;
+  if (Math.abs(diff) < 1e-9) return ` <span class="delta flat">±0</span>`;
+  const improved = lowerIsBetter ? diff < 0 : diff > 0;
+  const arrow = diff > 0 ? "▲" : "▼";
+  const cls = improved ? "up" : "down";
+  const val = fmt ? fmt(Math.abs(diff)) : Math.abs(diff).toString();
+  return ` <span class="delta ${cls}">${arrow} ${val}</span>`;
+}
+
+function renderReport(m, prev){
+  // verdict band
+  const over = m.estMinutes - m.targetMinutes;
+  let status = "good", word = "On target";
+  if (m.targetMinutes > 0){
+    if (over > m.targetMinutes * 0.1){ status = "bad"; word = "Over target"; }
+    else if (over < -m.targetMinutes * 0.25){ status = "warn"; word = "Under target"; }
+  }
+  document.getElementById("verdict").innerHTML = `
+    <div class="verdict">
+      <div>
+        <div class="v-time">${fmtTime(m.estMinutes)}</div>
+        <div class="v-sub">estimated spoken time · target ${m.targetMinutes}:00 · ${m.wpm} wpm</div>
+        <span class="v-status ${status}"><span class="pip"></span>${word}</span>
+      </div>
+      <div class="score-stamp" id="scoreStamp" style="display:none;"></div>
+    </div>`;
+
+  // metric cards
+  const fb = Object.entries(m.fillerBreakdown).sort((a,b)=>b[1]-a[1]);
+  const fbText = fb.length ? fb.slice(0,4).map(([w,n])=>`${w} ×${n}`).join(", ") : "none found";
+  const cards = [
+    { label:"Words", val:m.wordCount, sub:`${m.sentenceCount} sentences`,
+      delta: deltaHTML(m.wordCount, prev&&prev.wordCount, false) },
+    { label:"Avg sentence", val:m.avgSentence.toFixed(1), sub:`longest ${m.longest} words` },
+    { label:"Filler words", val:m.fillerTotal, sub:`${(m.fillerPct*100).toFixed(1)}% · ${fbText}`,
+      delta: deltaHTML(m.fillerTotal, prev&&prev.fillerTotal, true) },
+    { label:"Reading ease", val:(m.readingEase==null?"—":Math.round(m.readingEase)), sub:`${fleschLabel(m.readingEase)} <span class="approx">(approx)</span>` },
+    { label:"Vocabulary", val:m.uniqueWords, sub:`unique words · ${(m.vocabRatio*100).toFixed(0)}% variety` },
+    { label:"Est. time", val:fmtTime(m.estMinutes), sub:`vs ${m.targetMinutes}:00 target`,
+      delta: deltaHTML(m.estMinutes, prev&&prev.estMinutes, false, v=>fmtTime(v)) }
+  ];
+  document.getElementById("metrics").innerHTML = cards.map(c => `
+    <div class="card">
+      <div class="clabel">${c.label}</div>
+      <div class="cval">${c.val}${c.delta||""}</div>
+      <div class="csub">${c.sub}</div>
+    </div>`).join("");
+
+  // tips
+  document.getElementById("tips").innerHTML = generateTips(m).map(t => {
+    if (typeof t === "object") return `<li class="praise">${t.text}</li>`;
+    return `<li>${t}</li>`;
+  }).join("");
+
+  // marked-up script
+  document.getElementById("scriptView").innerHTML = highlightScript(currentText, currentFillers);
+}
+
+function renderAILoading(){
+  document.getElementById("aiSection").innerHTML = `
+    <p class="section-kicker">AI Coach</p>
+    <div class="ai-loading"><span class="spinner"></span> Asking Claude for qualitative coaching…</div>`;
+}
+function renderAIError(msg){
+  document.getElementById("aiSection").innerHTML = `
+    <p class="section-kicker">AI Coach</p>
+    <div class="ai-error">${escapeHtml(msg)}</div>`;
+}
+function renderAI(a, prev){
+  const list = arr => (arr||[]).map(x=>`<li>${escapeHtml(x)}</li>`).join("");
+  document.getElementById("aiSection").innerHTML = `
+    <p class="section-kicker">AI Coach</p>
+    <p class="ai-summary">“${escapeHtml(a.one_line_summary||"")}”</p>
+    <div class="ai-grid">
+      <div class="ai-card"><h3>Strengths</h3><ul>${list(a.strengths)}</ul></div>
+      <div class="ai-card"><h3>Areas to improve</h3><ul>${list(a.improvements)}</ul></div>
+      <div class="ai-card"><h3>Concrete suggestions</h3><ul>${list(a.suggestions)}</ul></div>
+      <div class="ai-card"><h3>Leadership notes</h3><p style="margin:0;font-size:0.95rem;">${escapeHtml(a.leadership_notes||"")}</p></div>
+    </div>
+    <div class="rewrite">
+      <div class="ro"><span class="tag">Original</span>${escapeHtml(a.rewritten_passage&&a.rewritten_passage.original||"")}</div>
+      <div class="ri"><span class="tag">Stronger</span>${escapeHtml(a.rewritten_passage&&a.rewritten_passage.improved||"")}</div>
+    </div>`;
+
+  // score stamp in verdict
+  const stamp = document.getElementById("scoreStamp");
+  if (stamp && typeof a.overall_score === "number"){
+    const d = deltaHTML(a.overall_score, prev&&prev.aiScore, false);
+    stamp.style.display = "block";
+    stamp.innerHTML = `<div class="num">${a.overall_score}<small>/10</small></div><div class="lab">Overall${d}</div>`;
+  }
+}
+
+/* ---------------- clipboard report ---------------- */
+function buildTextReport(m, ai){
+  let out = `THE LECTERN — Coaching Report\n`;
+  out += `Estimated time: ${fmtTime(m.estMinutes)} (target ${m.targetMinutes}:00, ${m.wpm} wpm)\n`;
+  out += `Words: ${m.wordCount} · Sentences: ${m.sentenceCount} · Avg sentence: ${m.avgSentence.toFixed(1)}\n`;
+  out += `Filler words: ${m.fillerTotal} (${(m.fillerPct*100).toFixed(1)}%)\n`;
+  out += `Reading ease (approx): ${m.readingEase==null?"n/a":Math.round(m.readingEase)} (${fleschLabel(m.readingEase)})\n`;
+  out += `Vocabulary: ${m.uniqueWords}/${m.wordCount} unique\n\nTips:\n`;
+  out += generateTips(m).map(t => "• " + (typeof t==="object"?t.text:t)).join("\n");
+  if (ai){
+    out += `\n\nAI COACH — score ${ai.overall_score}/10\n${ai.one_line_summary}\n`;
+    out += `\nStrengths:\n` + (ai.strengths||[]).map(s=>"• "+s).join("\n");
+    out += `\n\nImprove:\n` + (ai.improvements||[]).map(s=>"• "+s).join("\n");
+    out += `\n\nSuggestions:\n` + (ai.suggestions||[]).map(s=>"• "+s).join("\n");
+    out += `\n\nLeadership notes:\n${ai.leadership_notes||""}`;
+  }
+  return out;
+}
+
+/* ---------------- state + wiring ---------------- */
+let currentText = "";
+let currentFillers = [];
+let currentMetrics = null;
+let currentAI = null;
+
+function show(id){
+  document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+  document.getElementById(id).classList.add("active");
+  window.scrollTo({ top:0, behavior:"instant" in window ? "instant" : "auto" });
+}
+
+function getPace(){
+  const el = document.querySelector("input[name=pace]:checked");
+  return el ? parseInt(el.value, 10) : 130;
+}
+
+async function runAnalysis(){
+  const text = document.getElementById("script").value;
+  const errBox = document.getElementById("setupErr");
+  errBox.classList.remove("show");
+
+  if (text.trim().length < 20){
+    errBox.textContent = "Paste at least a sentence or two of your script first.";
+    errBox.classList.add("show");
+    return;
+  }
+
+  const targetMinutes = Math.max(1, parseFloat(document.getElementById("target").value) || 5);
+  const wpm = getPace();
+  const fillers = document.getElementById("fillers").value.split(",");
+
+  currentText = text;
+  currentFillers = fillers;
+  currentMetrics = analyze(text, { targetMinutes, wpm, fillers });
+  currentAI = null;
+
+  const prev = loadPrev();
+  renderReport(currentMetrics, prev);
+  document.getElementById("aiSection").innerHTML = "";
+  show("report");
+
+  // AI path
+  const apiKey = document.getElementById("apiKey").value.trim();
+  if (apiKey){
+    if (document.getElementById("rememberKey").checked){
+      try { localStorage.setItem(KEY_STORE, apiKey); } catch(_){}
+    }
+    renderAILoading();
+    try {
+      currentAI = await callAICoach(apiKey, text, currentMetrics);
+      renderAI(currentAI, prev);
+    } catch(e){
+      renderAIError(e.message || String(e));
+    }
+  }
+
+  // save attempt for next-time comparison
+  savePrev({
+    wordCount: currentMetrics.wordCount,
+    estMinutes: currentMetrics.estMinutes,
+    fillerTotal: currentMetrics.fillerTotal,
+    aiScore: currentAI ? currentAI.overall_score : (prev ? prev.aiScore : null)
+  });
+}
+
+function loadPrev(){
+  try { const raw = localStorage.getItem(STORE_KEY); return raw ? JSON.parse(raw) : null; }
+  catch(_){ return null; }
+}
+function savePrev(o){
+  try { localStorage.setItem(STORE_KEY, JSON.stringify(o)); } catch(_){}
+}
+
+/* ---------- events ---------- */
+document.getElementById("analyzeBtn").addEventListener("click", runAnalysis);
+
+document.getElementById("againBtn").addEventListener("click", () => show("setup"));
+
+document.getElementById("printBtn").addEventListener("click", () => window.print());
+
+document.getElementById("copyBtn").addEventListener("click", async () => {
+  const txt = buildTextReport(currentMetrics, currentAI);
+  const btn = document.getElementById("copyBtn");
+  try {
+    await navigator.clipboard.writeText(txt);
+    const old = btn.textContent; btn.textContent = "Copied ✓";
+    setTimeout(()=>btn.textContent = old, 1600);
+  } catch(_){
+    btn.textContent = "Copy failed";
+    setTimeout(()=>btn.textContent = "Copy report", 1600);
+  }
+});
+
+// file upload + drag/drop
+function loadFile(file){
+  if (!file) return;
+  const okExt = /\.(txt|md|markdown)$/i.test(file.name);
+  if (!okExt && file.type && !/text/i.test(file.type)){
+    document.getElementById("fileStatus").textContent = "Only plain-text files (.txt, .md) are supported.";
+    return;
+  }
+  const reader = new FileReader();
+  reader.onload = e => {
+    document.getElementById("script").value = e.target.result;
+    document.getElementById("fileStatus").textContent = `Loaded “${file.name}” (${(file.size/1024).toFixed(1)} KB)`;
+  };
+  reader.readAsText(file);
+}
+document.getElementById("fileInput").addEventListener("change", e => loadFile(e.target.files[0]));
+
+const dz = document.getElementById("dropzone");
+["dragenter","dragover"].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.add("drag"); }));
+["dragleave","drop"].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.remove("drag"); }));
+dz.addEventListener("drop", e => { if (e.dataTransfer.files.length) loadFile(e.dataTransfer.files[0]); });
+
+// restore remembered key
+(function initKey(){
+  try {
+    const k = localStorage.getItem(KEY_STORE);
+    if (k){
+      document.getElementById("apiKey").value = k;
+      document.getElementById("rememberKey").checked = true;
+      document.querySelector("details.ai").open = true;
+    }
+  } catch(_){}
+})();
+</script>
+</body>
+</html>
