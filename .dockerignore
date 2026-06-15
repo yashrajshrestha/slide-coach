@@ -1,0 +1,3 @@
+# Only the app file needs to enter the build context.
+*
+!index.html

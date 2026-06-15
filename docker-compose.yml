@@ -1,0 +1,8 @@
+services:
+  coach:
+    build: .
+    image: lectern-coach
+    container_name: lectern-coach
+    ports:
+      - "8080:80"
+    restart: unless-stopped
