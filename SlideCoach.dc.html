@@ -1,0 +1,878 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;450;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;}
+body{margin:0;}
+::selection{background:var(--accent-soft);}
+@keyframes scfade{from{opacity:0;transform:translateY(7px);}to{opacity:1;transform:none;}}
+@keyframes scfadein{from{opacity:0;}to{opacity:1;}}
+@keyframes scspin{to{transform:rotate(360deg);}}
+@keyframes scpulse{0%,100%{opacity:.45;transform:scale(.9);}50%{opacity:1;transform:scale(1);}}
+@keyframes scshimmer{0%{background-position:-260px 0;}100%{background-position:260px 0;}}
+@keyframes scbreathe{0%,100%{box-shadow:0 0 0 0 var(--accent-soft);}50%{box-shadow:0 0 0 14px transparent;}}
+.sc-scroll{scrollbar-width:thin;scrollbar-color:var(--border-2) transparent;}
+.sc-scroll::-webkit-scrollbar{width:9px;height:9px;}
+.sc-scroll::-webkit-scrollbar-thumb{background:var(--border-2);border-radius:8px;border:2px solid transparent;background-clip:content-box;}
+.sc-scroll::-webkit-scrollbar-track{background:transparent;}
+.sc-skel{background:linear-gradient(90deg,var(--panel-2) 25%,var(--panel-3) 50%,var(--panel-2) 75%);background-size:400px 100%;animation:scshimmer 1.3s linear infinite;}
+button{font-family:inherit;color:inherit;}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;}
+</style>
+</helmet>
+<div ref="{{ setRoot }}" style="--bg:#0a0a0c;--panel:#121216;--panel-2:#191920;--panel-3:#23232c;--border:rgba(255,255,255,.07);--border-2:rgba(255,255,255,.13);--text:#ededf2;--text-2:#9a9aa6;--text-3:#65656f;--accent:#6366f1;--accent-soft:color-mix(in srgb,#6366f1 16%,transparent);--accent-border:color-mix(in srgb,#6366f1 38%,transparent);--shadow:0 1px 2px rgba(0,0,0,.4),0 12px 30px -12px rgba(0,0,0,.55);background:var(--bg);color:var(--text);height:100vh;display:flex;flex-direction:column;font-family:Inter,system-ui,sans-serif;font-size:14px;overflow:hidden;-webkit-font-smoothing:antialiased;">
+
+  <header style="height:54px;flex:none;display:flex;align-items:center;gap:13px;padding:0 16px;border-bottom:1px solid var(--border);background:var(--panel);position:relative;z-index:5;">
+    <div style="display:flex;align-items:center;gap:9px;min-width:0;">
+      <div style="width:27px;height:27px;border-radius:8px;background:linear-gradient(150deg,var(--accent),color-mix(in srgb,var(--accent) 55%,#000));display:flex;align-items:center;justify-content:center;color:#fff;box-shadow:0 2px 10px var(--accent-soft);flex:none;">{{ logoIcon }}</div>
+      <span style="font-weight:600;letter-spacing:-.015em;font-size:14.5px;">SlideCoach</span>
+      <span style="color:var(--text-3);font-weight:300;">/</span>
+      <span style="color:var(--text-2);font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:230px;">{{ title }}</span>
+      <span style="display:inline-flex;align-items:center;gap:5px;color:var(--text-3);font-size:12px;margin-left:2px;flex:none;"><span style="width:6px;height:6px;border-radius:50%;background:#22c55e;box-shadow:0 0 8px #22c55e88;"></span>Saved</span>
+    </div>
+    <div style="flex:1;"></div>
+    <sc-if value="{{ isResults }}" hint-placeholder-val="{{ true }}">
+      <div style="display:flex;align-items:center;gap:13px;">
+        <div style="display:flex;align-items:center;gap:9px;padding:3px 10px 3px 4px;border:1px solid var(--border);border-radius:10px;background:var(--panel-2);">
+          <div style="position:relative;width:34px;height:34px;display:grid;place-items:center;">
+            {{ scoreRing }}
+            <span style="position:absolute;font-family:'Geist Mono',monospace;font-size:12px;font-weight:600;">{{ scoreText }}</span>
+          </div>
+          <div style="display:flex;flex-direction:column;line-height:1.2;">
+            <span style="font-size:10.5px;color:var(--text-3);text-transform:uppercase;letter-spacing:.05em;font-weight:500;">Readiness</span>
+            <span style="{{ scoreLabelStyle }}">{{ scoreLabel }}</span>
+          </div>
+        </div>
+        <button onClick="{{ rerun }}" style-hover="background:var(--accent-soft);border-color:var(--accent-border);" style="display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 13px;border-radius:9px;border:1px solid var(--accent-border);background:color-mix(in srgb,var(--accent) 10%,transparent);color:var(--text);font-size:13px;font-weight:500;cursor:pointer;transition:all .16s;">{{ refreshIcon }}Re-run</button>
+        <button onClick="{{ goToUpload }}" style-hover="background:var(--panel-3);color:var(--text);" style="display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 13px;border-radius:9px;border:1px solid var(--border);background:var(--panel-2);color:var(--text-2);font-size:13px;font-weight:500;cursor:pointer;transition:all .16s;">{{ plusIcon }}New</button>
+        <button onClick="{{ exportNoop }}" style-hover="background:var(--panel-3);" style="display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 13px;border-radius:9px;border:1px solid var(--border);background:var(--panel-2);color:var(--text-2);font-size:13px;font-weight:500;cursor:pointer;transition:all .16s;">{{ downloadIcon }}Export</button>
+        <button onClick="{{ toggleTheme }}" aria-label="Toggle theme" style-hover="background:var(--panel-3);color:var(--text);" style="width:34px;height:34px;display:grid;place-items:center;border-radius:9px;border:1px solid var(--border);background:var(--panel-2);color:var(--text-2);cursor:pointer;transition:all .16s;">{{ themeIcon }}</button>
+      </div>
+    </sc-if>
+    <sc-if value="{{ notResults }}" hint-placeholder-val="{{ true }}">
+      <button onClick="{{ toggleTheme }}" aria-label="Toggle theme" style-hover="background:var(--panel-3);color:var(--text);" style="width:34px;height:34px;display:grid;place-items:center;border-radius:9px;border:1px solid var(--border);background:var(--panel-2);color:var(--text-2);cursor:pointer;transition:all .16s;">{{ themeIcon }}</button>
+    </sc-if>
+  </header>
+
+  <div style="flex:1;min-height:0;display:flex;">
+
+    <!-- ===================== RESULTS ===================== -->
+    <sc-if value="{{ isResults }}" hint-placeholder-val="{{ true }}">
+    <div style="flex:1;min-height:0;display:flex;gap:10px;padding:10px;">
+
+      <!-- LEFT: slide viewer -->
+      <section style="flex:1.25;min-width:330px;background:var(--panel);border:1px solid var(--border);border-radius:14px;display:flex;flex-direction:column;overflow:hidden;">
+        <div style="height:46px;flex:none;display:flex;align-items:center;gap:9px;padding:0 14px;border-bottom:1px solid var(--border);">
+          <span style="font-weight:600;font-size:13px;letter-spacing:-.01em;">Slides</span>
+          <span style="font-family:'Geist Mono',monospace;font-size:11px;color:var(--text-3);background:var(--panel-2);padding:2.5px 7px;border-radius:6px;">{{ slideCounter }}</span>
+          <div style="flex:1;"></div>
+          <button onClick="{{ prevSlide }}" aria-label="Previous slide" style-hover="background:var(--panel-3);color:var(--text);" style="width:28px;height:28px;display:grid;place-items:center;border-radius:8px;border:1px solid var(--border);background:var(--panel-2);color:var(--text-2);cursor:pointer;transition:all .16s;">{{ chevLeft }}</button>
+          <button onClick="{{ nextSlide }}" aria-label="Next slide" style-hover="background:var(--panel-3);color:var(--text);" style="width:28px;height:28px;display:grid;place-items:center;border-radius:8px;border:1px solid var(--border);background:var(--panel-2);color:var(--text-2);cursor:pointer;transition:all .16s;">{{ chevRight }}</button>
+        </div>
+        <div class="sc-scroll" style="flex:1;min-height:0;display:flex;flex-direction:column;padding:20px;gap:16px;overflow:auto;">
+          <div style="position:relative;width:100%;aspect-ratio:16/9;border-radius:13px;overflow:hidden;background:#fcfcfa;box-shadow:0 18px 44px -20px rgba(0,0,0,.6),0 0 0 1px rgba(0,0,0,.04);container-type:size;flex:none;">
+            <sc-if value="{{ slideView.isTitle }}" hint-placeholder-val="{{ true }}">
+              <div style="position:absolute;inset:0;padding:8.5cqh 8.5cqw;display:flex;flex-direction:column;justify-content:center;color:#16161b;">
+                <div style="display:flex;align-items:center;gap:1.6cqw;margin-bottom:3.4cqh;">
+                  <div style="width:3.4cqw;height:3.4cqw;border-radius:1cqw;background:var(--accent);"></div>
+                  <span style="font-size:2.6cqw;font-weight:600;letter-spacing:.02em;color:#46464f;">Northwind</span>
+                </div>
+                <h1 style="font-size:9cqw;line-height:1.0;letter-spacing:-.03em;font-weight:680;margin:0;">{{ slideView.title }}</h1>
+                <p style="font-size:3.5cqw;line-height:1.3;color:#5c5c66;margin:2.6cqh 0 0;max-width:82%;font-weight:450;">{{ slideView.subtitle }}</p>
+                <div style="flex:1;"></div>
+                <div style="font-family:'Geist Mono',monospace;font-size:2.2cqw;color:#9a9aa2;letter-spacing:.04em;">SEED ROUND · 2026</div>
+              </div>
+            </sc-if>
+            <sc-if value="{{ slideView.isContent }}" hint-placeholder-val="{{ true }}">
+              <div style="position:absolute;inset:0;padding:8.5cqh 8.5cqw;display:flex;flex-direction:column;color:#16161b;">
+                <div style="font-size:2.5cqw;font-weight:600;letter-spacing:.16em;color:var(--accent);text-transform:uppercase;margin-bottom:2.4cqh;">{{ slideView.eyebrow }}</div>
+                <h2 style="font-size:6.6cqw;line-height:1.04;letter-spacing:-.025em;font-weight:660;margin:0 0 4cqh;">{{ slideView.title }}</h2>
+                <div style="display:flex;flex-direction:column;gap:2.7cqh;">
+                  <sc-for list="{{ slideView.bullets }}" as="b" hint-placeholder-count="3">
+                    <div style="{{ b.rowStyle }}">
+                      <div style="{{ b.markerStyle }}"></div>
+                      <span style="{{ b.textStyle }}">{{ b.text }}</span>
+                    </div>
+                  </sc-for>
+                </div>
+              </div>
+            </sc-if>
+            <sc-if value="{{ slideView.isMetric }}" hint-placeholder-val="{{ true }}">
+              <div style="position:absolute;inset:0;padding:8.5cqh 8.5cqw;display:flex;flex-direction:column;color:#16161b;">
+                <div style="font-size:2.5cqw;font-weight:600;letter-spacing:.16em;color:var(--accent);text-transform:uppercase;margin-bottom:2.4cqh;">{{ slideView.eyebrow }}</div>
+                <div style="display:flex;align-items:baseline;gap:2.5cqw;">
+                  <div style="font-size:13cqw;line-height:.92;font-weight:720;letter-spacing:-.04em;background:linear-gradient(120deg,var(--accent),color-mix(in srgb,var(--accent) 55%,#000));-webkit-background-clip:text;background-clip:text;color:transparent;">{{ slideView.bigMetric }}</div>
+                  <div style="font-size:4cqw;font-weight:600;color:#3a3a44;">{{ slideView.title }}</div>
+                </div>
+                <div style="flex:1;"></div>
+                <div style="display:flex;gap:6cqw;border-top:1px solid #ececec;padding-top:3.6cqh;">
+                  <sc-for list="{{ slideView.stats }}" as="s" hint-placeholder-count="3">
+                    <div style="display:flex;flex-direction:column;gap:.6cqh;">
+                      <span style="font-family:'Geist Mono',monospace;font-size:5cqw;font-weight:600;color:#16161b;letter-spacing:-.02em;">{{ s.value }}</span>
+                      <span style="font-size:2.4cqw;color:#74747e;line-height:1.25;">{{ s.label }}</span>
+                    </div>
+                  </sc-for>
+                </div>
+              </div>
+            </sc-if>
+            <sc-if value="{{ slideView.isDense }}" hint-placeholder-val="{{ true }}">
+              <div style="position:absolute;inset:0;padding:7cqh 8cqw;display:flex;flex-direction:column;color:#16161b;">
+                <div style="font-size:2.5cqw;font-weight:600;letter-spacing:.16em;color:var(--accent);text-transform:uppercase;margin-bottom:1.6cqh;">{{ slideView.eyebrow }}</div>
+                <h2 style="font-size:5.4cqw;line-height:1.04;letter-spacing:-.02em;font-weight:660;margin:0 0 2.4cqh;">{{ slideView.title }}</h2>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:1.4cqh 4cqw;">
+                  <sc-for list="{{ slideView.denseBullets }}" as="d" hint-placeholder-count="6">
+                    <div style="display:flex;gap:1.4cqw;align-items:flex-start;">
+                      <div style="width:1.4cqw;height:1.4cqw;border-radius:50%;background:var(--accent);margin-top:1cqh;flex:none;"></div>
+                      <span style="font-size:2.55cqw;line-height:1.32;color:#42424c;">{{ d }}</span>
+                    </div>
+                  </sc-for>
+                </div>
+              </div>
+            </sc-if>
+            <!-- link highlight overlay -->
+            <div style="{{ slideRingStyle }}"></div>
+            <sc-if value="{{ slideBadge.show }}" hint-placeholder-val="{{ false }}">
+              <div style="{{ slideBadge.style }}">{{ slideBadge.icon }}<span>{{ slideBadge.text }}</span></div>
+            </sc-if>
+          </div>
+
+          <div class="sc-scroll" style="display:flex;gap:9px;overflow-x:auto;padding-bottom:4px;flex:none;">
+            <sc-for list="{{ thumbs }}" as="t" hint-placeholder-count="6">
+              <button onClick="{{ t.onClick }}" style="{{ t.style }}">
+                <span style="font-family:'Geist Mono',monospace;font-size:10px;color:var(--text-3);">{{ t.num }}</span>
+                <span style="font-size:11px;font-weight:500;color:var(--text-2);line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;text-align:left;">{{ t.title }}</span>
+                <sc-if value="{{ t.hasFeedback }}" hint-placeholder-val="{{ false }}">
+                  <span style="{{ t.dotStyle }}"></span>
+                </sc-if>
+              </button>
+            </sc-for>
+          </div>
+        </div>
+      </section>
+
+      <!-- MIDDLE: transcript -->
+      <section style="flex:1;min-width:300px;background:var(--panel);border:1px solid var(--border);border-radius:14px;display:flex;flex-direction:column;overflow:hidden;">
+        <div style="flex:none;padding:11px 14px;border-bottom:1px solid var(--border);display:flex;flex-direction:column;gap:11px;">
+          <div style="display:flex;align-items:center;gap:8px;">
+            <span style="font-weight:600;font-size:13px;letter-spacing:-.01em;">Transcript</span>
+            <span style="display:inline-flex;align-items:center;gap:4px;font-size:11px;color:var(--text-3);">{{ syncIcon }}synced to slides</span>
+          </div>
+          <div style="display:flex;gap:7px;flex-wrap:wrap;">
+            <sc-for list="{{ metricChips }}" as="m" hint-placeholder-count="4">
+              <div style="display:inline-flex;align-items:center;gap:6px;padding:4px 9px 4px 8px;border-radius:8px;background:var(--panel-2);border:1px solid var(--border);">
+                <span style="color:var(--text-3);display:grid;place-items:center;">{{ m.icon }}</span>
+                <span style="font-family:'Geist Mono',monospace;font-size:12.5px;font-weight:600;color:var(--text);">{{ m.value }}</span>
+                <span style="font-size:11px;color:var(--text-3);">{{ m.label }}</span>
+              </div>
+            </sc-for>
+          </div>
+        </div>
+        <div ref="{{ setScroll }}" class="sc-scroll" style="flex:1;min-height:0;overflow:auto;padding:8px 10px 30px;">
+          <sc-for list="{{ transcriptGroups }}" as="g" hint-placeholder-count="4">
+            <div style="display:flex;align-items:center;gap:9px;margin:14px 6px 7px;">
+              <span style="font-family:'Geist Mono',monospace;font-size:10px;font-weight:600;letter-spacing:.05em;color:var(--text-3);background:var(--panel-2);padding:2px 7px;border-radius:5px;">{{ g.num }}</span>
+              <span style="font-size:11.5px;font-weight:500;color:var(--text-3);">{{ g.title }}</span>
+              <div style="flex:1;height:1px;background:var(--border);"></div>
+            </div>
+            <sc-for list="{{ g.lines }}" as="line" hint-placeholder-count="2">
+              <div data-line="{{ line.id }}" onClick="{{ line.onClick }}" style-hover="background:var(--panel-2);" style="{{ line.rowStyle }}">
+                <span style="font-family:'Geist Mono',monospace;font-size:10.5px;color:var(--text-3);flex:none;width:38px;padding-top:3px;">{{ line.ts }}</span>
+                <div style="flex:1;min-width:0;">
+                  <span style="{{ line.textStyle }}">{{ line.content }}</span>
+                  <sc-if value="{{ line.wpmChip }}" hint-placeholder-val="{{ false }}">
+                    <span style="display:inline-flex;align-items:center;gap:4px;margin-left:7px;font-family:'Geist Mono',monospace;font-size:10.5px;font-weight:600;color:#f59e0b;background:color-mix(in srgb,#f59e0b 14%,transparent);padding:1px 6px;border-radius:5px;vertical-align:middle;">{{ boltIcon }}184 WPM</span>
+                  </sc-if>
+                </div>
+              </div>
+            </sc-for>
+          </sc-for>
+        </div>
+      </section>
+
+      <!-- RIGHT: coach -->
+      <section style="width:382px;flex:none;background:var(--panel);border:1px solid var(--border);border-radius:14px;display:flex;flex-direction:column;overflow:hidden;">
+        <div style="flex:none;padding:11px 14px;border-bottom:1px solid var(--border);display:flex;flex-direction:column;gap:11px;">
+          <div style="display:flex;align-items:center;gap:8px;">
+            <span style="color:var(--accent);display:grid;place-items:center;">{{ sparkleIcon }}</span>
+            <span style="font-weight:600;font-size:13px;letter-spacing:-.01em;">Coach</span>
+            <span style="font-family:'Geist Mono',monospace;font-size:11px;color:var(--accent);background:var(--accent-soft);padding:2px 8px;border-radius:20px;font-weight:600;">{{ openCount }}</span>
+            <div style="flex:1;"></div>
+            <span style="font-size:11px;color:var(--text-3);">{{ coachSubtitle }}</span>
+          </div>
+          <div class="sc-scroll" style="display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;">
+            <sc-for list="{{ filterChips }}" as="f" hint-placeholder-count="4">
+              <button onClick="{{ f.onClick }}" style="{{ f.style }}">
+                <sc-if value="{{ f.showIcon }}" hint-placeholder-val="{{ false }}"><span style="{{ f.iconStyle }}">{{ f.icon }}</span></sc-if>
+                {{ f.label }}
+                <span style="{{ f.countStyle }}">{{ f.count }}</span>
+              </button>
+            </sc-for>
+          </div>
+        </div>
+
+        <div class="sc-scroll" style="flex:1;min-height:0;overflow:auto;padding:12px;display:flex;flex-direction:column;gap:10px;">
+          <sc-if value="{{ hasCards }}" hint-placeholder-val="{{ true }}">
+            <sc-for list="{{ cards }}" as="card" hint-placeholder-count="5">
+              <article onClick="{{ card.onSelect }}" style="{{ card.style }}">
+                <div style="{{ card.stripeStyle }}"></div>
+                <div style="display:flex;align-items:center;gap:9px;margin-bottom:9px;">
+                  <div style="{{ card.iconWrap }}">{{ card.icon }}</div>
+                  <span style="{{ card.labelStyle }}">{{ card.catLabel }}</span>
+                  <div style="flex:1;"></div>
+                  <sc-if value="{{ card.hasCount }}" hint-placeholder-val="{{ false }}"><span style="{{ card.countStyle }}">{{ card.countText }}</span></sc-if>
+                  <button onClick="{{ card.onDismissX }}" aria-label="Dismiss" style-hover="background:var(--panel-3);color:var(--text);" style="width:22px;height:22px;display:grid;place-items:center;border-radius:6px;border:none;background:transparent;color:var(--text-3);cursor:pointer;transition:all .15s;">{{ xIcon }}</button>
+                </div>
+                <h3 style="margin:0 0 5px;font-size:14px;font-weight:600;letter-spacing:-.01em;line-height:1.3;">{{ card.title }}</h3>
+                <p style="margin:0 0 12px;font-size:12.5px;line-height:1.5;color:var(--text-2);">{{ card.body }}</p>
+                <div style="display:flex;align-items:center;gap:7px;">
+                  <button onClick="{{ card.onGotoSlide }}" style-hover="background:var(--panel-3);" style="display:inline-flex;align-items:center;gap:5px;height:27px;padding:0 9px;border-radius:7px;border:1px solid var(--border);background:var(--panel);color:var(--text-2);font-size:11.5px;font-weight:500;cursor:pointer;transition:all .15s;">{{ linkIcon }}{{ card.slidePill }}</button>
+                  <span style="font-family:'Geist Mono',monospace;font-size:11px;color:var(--text-3);">{{ card.ts }}</span>
+                  <div style="flex:1;"></div>
+                  <button onClick="{{ card.onDismiss }}" style-hover="color:var(--text);" style="height:27px;padding:0 9px;border-radius:7px;border:none;background:transparent;color:var(--text-3);font-size:12px;font-weight:500;cursor:pointer;transition:all .15s;">Dismiss</button>
+                  <button onClick="{{ card.onApply }}" style="{{ card.applyStyle }}">{{ card.applyLabel }}</button>
+                </div>
+              </article>
+            </sc-for>
+          </sc-if>
+          <sc-if value="{{ isSuccess }}" hint-placeholder-val="{{ false }}">
+            <div style="margin:auto;display:flex;flex-direction:column;align-items:center;text-align:center;padding:28px 18px;animation:scfade .4s ease both;">
+              <div style="width:64px;height:64px;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,#22c55e 15%,transparent);color:#22c55e;margin-bottom:18px;">{{ bigCheckIcon }}</div>
+              <h3 style="margin:0 0 8px;font-size:18px;font-weight:650;letter-spacing:-.02em;">You're stage-ready 🎉</h3>
+              <p style="margin:0 0 4px;font-size:13px;line-height:1.55;color:var(--text-2);max-width:260px;">Every note's been handled. Your delivery is tight, your slides earn their words, and the numbers land.</p>
+              <p style="margin:0 0 20px;font-family:'Geist Mono',monospace;font-size:11.5px;color:var(--text-3);">{{ resolveSummary }}</p>
+              <div style="display:flex;gap:9px;">
+                <button onClick="{{ restoreAll }}" style-hover="background:var(--panel-3);" style="height:34px;padding:0 14px;border-radius:9px;border:1px solid var(--border);background:var(--panel-2);color:var(--text);font-size:13px;font-weight:500;cursor:pointer;transition:all .16s;">Review again</button>
+                <button onClick="{{ rerun }}" style="height:34px;padding:0 14px;border-radius:9px;border:1px solid var(--accent-border);background:var(--accent);color:#fff;font-size:13px;font-weight:600;cursor:pointer;transition:all .16s;box-shadow:0 4px 14px var(--accent-soft);">Re-run analysis</button>
+              </div>
+            </div>
+          </sc-if>
+        </div>
+      </section>
+
+    </div>
+    </sc-if>
+
+    <!-- ===================== ANALYZING ===================== -->
+    <sc-if value="{{ isAnalyzing }}" hint-placeholder-val="{{ false }}">
+    <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:24px;animation:scfadein .3s ease both;">
+      <div style="position:relative;width:74px;height:74px;display:grid;place-items:center;margin-bottom:8px;">
+        <div style="position:absolute;inset:0;border-radius:50%;border:2.5px solid var(--border);border-top-color:var(--accent);animation:scspin 1s linear infinite;"></div>
+        <div style="width:40px;height:40px;border-radius:50%;background:var(--accent-soft);display:grid;place-items:center;color:var(--accent);animation:scpulse 1.6s ease-in-out infinite;">{{ sparkleIcon }}</div>
+      </div>
+      <h2 style="margin:0;font-size:19px;font-weight:650;letter-spacing:-.02em;">Analyzing your presentation…</h2>
+      <p style="margin:0 0 22px;font-size:13px;color:var(--text-2);">Hang tight — your coach is reviewing the slides and what you said.</p>
+      <div style="display:flex;flex-direction:column;gap:11px;width:300px;">
+        <sc-for list="{{ analyzeSteps }}" as="s" hint-placeholder-count="4">
+          <div style="display:flex;align-items:center;gap:11px;">
+            <div style="{{ s.dot }}">{{ s.glyph }}</div>
+            <span style="{{ s.textStyle }}">{{ s.text }}</span>
+          </div>
+        </sc-for>
+      </div>
+    </div>
+    </sc-if>
+
+    <!-- ===================== UPLOAD / IMPORT ===================== -->
+    <sc-if value="{{ isUpload }}" hint-placeholder-val="{{ false }}">
+    <div class="sc-scroll" style="flex:1;overflow:auto;display:flex;justify-content:center;padding:34px 24px;animation:scfadein .3s ease both;">
+      <div style="width:780px;max-width:100%;">
+        <sc-if value="{{ hasExisting }}" hint-placeholder-val="{{ false }}">
+          <button onClick="{{ backToResults }}" style-hover="color:var(--text);" style="display:inline-flex;align-items:center;gap:4px;height:28px;padding:0;border:none;background:transparent;color:var(--text-3);font-size:12.5px;font-weight:500;cursor:pointer;transition:color .15s;margin-bottom:16px;">{{ chevLeft }}Back to review</button>
+        </sc-if>
+        <div style="display:flex;align-items:center;gap:12px;">
+          <div style="width:40px;height:40px;border-radius:12px;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;flex:none;">{{ sparkleIcon }}</div>
+          <div>
+            <h2 style="margin:0;font-size:21px;font-weight:660;letter-spacing:-.02em;">Set up your coaching session</h2>
+            <p style="margin:3px 0 0;font-size:13.5px;color:var(--text-2);line-height:1.5;">Add your slides and a transcript of what you said — upload them together or one at a time.</p>
+          </div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:24px;">
+          <!-- SLIDES -->
+          <div style="{{ slidesCardStyle }}" onDragOver="{{ onSlidesDragOver }}" onDragLeave="{{ onDragLeave }}" onDrop="{{ onSlidesDrop }}">
+            <div style="display:flex;align-items:center;gap:9px;margin-bottom:14px;">
+              <span style="width:28px;height:28px;border-radius:8px;background:color-mix(in srgb,#14b8a6 16%,transparent);color:#14b8a6;display:grid;place-items:center;flex:none;">{{ layoutIcon }}</span>
+              <span style="font-weight:600;font-size:14px;">Slides</span>
+              <div style="flex:1;"></div>
+              <span style="{{ slidesBadgeStyle }}">{{ slidesBadge }}</span>
+            </div>
+            <sc-if value="{{ hasSlides }}" hint-placeholder-val="{{ false }}">
+              <div class="sc-scroll" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-height:184px;overflow:auto;padding-right:2px;">
+                <sc-for list="{{ slidesFiles }}" as="f" hint-placeholder-count="0">
+                  <div style="position:relative;aspect-ratio:16/10;border-radius:8px;overflow:hidden;background:var(--panel-3);border:1px solid var(--border);display:grid;place-items:center;">
+                    {{ f.thumb }}
+                    <span style="position:absolute;bottom:3px;left:4px;font-family:'Geist Mono',monospace;font-size:8.5px;color:#fff;background:rgba(0,0,0,.55);padding:1px 4px;border-radius:4px;">{{ f.idx }}</span>
+                  </div>
+                </sc-for>
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;margin-top:12px;">
+                <span style="font-size:12px;color:var(--text-2);">{{ slidesCount }}</span>
+                <div style="flex:1;"></div>
+                <button onClick="{{ pickSlides }}" style-hover="color:var(--text);border-color:var(--border-2);" style="height:26px;padding:0 10px;border:1px solid var(--border);border-radius:7px;background:var(--panel);color:var(--text-2);font-size:11.5px;cursor:pointer;transition:all .15s;">Add more</button>
+                <button onClick="{{ clearSlides }}" style-hover="color:#f43f5e;" style="height:26px;padding:0 8px;border:none;background:transparent;color:var(--text-3);font-size:11.5px;cursor:pointer;transition:color .15s;">Clear</button>
+              </div>
+            </sc-if>
+            <sc-if value="{{ noSlides }}" hint-placeholder-val="{{ true }}">
+              <button onClick="{{ pickSlides }}" style-hover="background:var(--panel-2);" style="width:100%;border:none;background:transparent;cursor:pointer;padding:26px 16px;display:flex;flex-direction:column;align-items:center;gap:11px;border-radius:10px;transition:background .15s;">
+                <span style="width:42px;height:42px;border-radius:12px;background:var(--panel-3);color:var(--text-2);display:grid;place-items:center;">{{ uploadIcon }}</span>
+                <span style="font-size:13px;font-weight:500;color:var(--text);">Drop slides or click to browse</span>
+                <span style="font-family:'Geist Mono',monospace;font-size:11px;color:var(--text-3);">PDF · PPTX · KEY · PNG · JPG</span>
+              </button>
+            </sc-if>
+          </div>
+
+          <!-- TRANSCRIPT -->
+          <div style="{{ transcriptCardStyle }}" onDragOver="{{ onTranscriptDragOver }}" onDragLeave="{{ onDragLeave }}" onDrop="{{ onTranscriptDrop }}">
+            <div style="display:flex;align-items:center;gap:9px;margin-bottom:14px;">
+              <span style="width:28px;height:28px;border-radius:8px;background:color-mix(in srgb,#f43f5e 16%,transparent);color:#f43f5e;display:grid;place-items:center;flex:none;">{{ speechIcon }}</span>
+              <span style="font-weight:600;font-size:14px;">Transcript</span>
+              <div style="flex:1;"></div>
+              <div style="display:flex;gap:3px;background:var(--panel-3);padding:3px;border-radius:9px;">
+                <button onClick="{{ setTabFile }}" style="{{ tabFileStyle }}">Upload</button>
+                <button onClick="{{ setTabPaste }}" style="{{ tabPasteStyle }}">Paste</button>
+              </div>
+            </div>
+            <sc-if value="{{ showChip }}" hint-placeholder-val="{{ false }}">
+              <div style="border:1px solid var(--border);border-radius:10px;padding:12px;background:var(--panel);">
+                <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;">
+                  <span style="color:#f43f5e;flex:none;">{{ docIcon }}</span>
+                  <span style="font-size:12.5px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">{{ transcriptName }}</span>
+                  <div style="flex:1;"></div>
+                  <span style="font-family:'Geist Mono',monospace;font-size:11px;color:var(--text-3);flex:none;">{{ transcriptWords }}</span>
+                </div>
+                <p style="margin:0;font-size:11.5px;line-height:1.5;color:var(--text-3);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;">{{ transcriptPreview }}</p>
+                <button onClick="{{ clearTranscript }}" style-hover="color:#f43f5e;" style="margin-top:9px;height:22px;padding:0;border:none;background:transparent;color:var(--text-3);font-size:11.5px;cursor:pointer;transition:color .15s;">Remove</button>
+              </div>
+            </sc-if>
+            <sc-if value="{{ showPaste }}" hint-placeholder-val="{{ false }}">
+              <textarea onChange="{{ onPaste }}" value="{{ transcriptText }}" placeholder="Paste your transcript here…" style="width:100%;height:152px;resize:none;border:1px solid var(--border);border-radius:10px;background:var(--panel);color:var(--text);font-family:Inter,system-ui,sans-serif;font-size:12.5px;line-height:1.55;padding:11px;outline:none;"></textarea>
+            </sc-if>
+            <sc-if value="{{ showFileDrop }}" hint-placeholder-val="{{ true }}">
+              <button onClick="{{ pickTranscript }}" style-hover="background:var(--panel-2);" style="width:100%;border:none;background:transparent;cursor:pointer;padding:26px 16px;display:flex;flex-direction:column;align-items:center;gap:11px;border-radius:10px;transition:background .15s;">
+                <span style="width:42px;height:42px;border-radius:12px;background:var(--panel-3);color:var(--text-2);display:grid;place-items:center;">{{ docIcon }}</span>
+                <span style="font-size:13px;font-weight:500;color:var(--text);">Drop transcript or click to browse</span>
+                <span style="font-family:'Geist Mono',monospace;font-size:11px;color:var(--text-3);">VTT · SRT · TXT</span>
+              </button>
+            </sc-if>
+            <div style="display:flex;align-items:center;gap:10px;margin-top:12px;padding:9px 11px;border-radius:10px;background:var(--panel-3);">
+              <span style="width:26px;height:26px;border-radius:7px;background:var(--panel);color:var(--text-2);display:grid;place-items:center;flex:none;">{{ micIcon }}</span>
+              <div style="min-width:0;">
+                <div style="font-size:12px;font-weight:500;color:var(--text-2);">Record live voice</div>
+                <div style="font-size:11px;color:var(--text-3);">Coach you as you rehearse</div>
+              </div>
+              <div style="flex:1;"></div>
+              <span style="font-size:9.5px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--text-3);border:1px solid var(--border);border-radius:20px;padding:3px 9px;flex:none;">Soon</span>
+            </div>
+          </div>
+        </div>
+
+        <div style="display:flex;align-items:center;gap:12px;margin-top:22px;">
+          <button onClick="{{ startSample }}" style-hover="color:var(--text);" style="height:40px;padding:0;border:none;background:transparent;color:var(--text-3);font-size:13px;font-weight:500;cursor:pointer;transition:color .15s;display:inline-flex;align-items:center;gap:7px;">{{ playIcon }}Try the sample pitch</button>
+          <div style="flex:1;"></div>
+          <span style="font-size:12px;color:var(--text-3);">{{ readyHint }}</span>
+          <button onClick="{{ startCoaching }}" style="{{ startBtnStyle }}">Start coaching{{ arrowIcon }}</button>
+        </div>
+
+        <input type="file" ref="{{ setSlidesInput }}" onChange="{{ onSlidesSelected }}" accept=".pdf,.ppt,.pptx,.key,image/*" multiple style="display:none">
+        <input type="file" ref="{{ setTranscriptInput }}" onChange="{{ onTranscriptSelected }}" accept=".vtt,.srt,.txt,text/plain" style="display:none">
+      </div>
+    </div>
+    </sc-if>
+
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:&quot;100%&quot;,&quot;height&quot;:&quot;100%&quot;},&quot;accent&quot;:{&quot;editor&quot;:&quot;color&quot;,&quot;default&quot;:&quot;#14b8a6&quot;,&quot;options&quot;:[&quot;#6366f1&quot;,&quot;#8b5cf6&quot;,&quot;#14b8a6&quot;,&quot;#f59e0b&quot;],&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;Theme&quot;},&quot;theme&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;default&quot;:&quot;dark&quot;,&quot;options&quot;:[&quot;dark&quot;,&quot;light&quot;],&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;Theme&quot;},&quot;compact&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;Layout&quot;}}">
+class Component extends DCLogic {
+  state = {
+    app: 'results',
+    activeSlide: 's1',
+    activeLine: null,
+    selectedCard: null,
+    filter: null,
+    status: {},
+    theme: 'dark',
+    analyzingStep: 0,
+    uploadTab: 'file',
+    slidesFiles: [],
+    transcriptName: null,
+    transcriptText: '',
+    dragTarget: null,
+  };
+
+  // ---------- data ----------
+  cats = {
+    delivery:  { label: 'Delivery',     color: '#22c55e', icon: 'mic' },
+    filler:    { label: 'Filler words', color: '#f43f5e', icon: 'speech' },
+    pacing:    { label: 'Pacing',       color: '#f59e0b', icon: 'gauge' },
+    clarity:   { label: 'Clarity',      color: '#3b82f6', icon: 'eye' },
+    slide:     { label: 'Slide design', color: '#14b8a6', icon: 'layout' },
+    structure: { label: 'Structure',    color: '#8b5cf6', icon: 'route' },
+    alignment: { label: 'Alignment',    color: '#06b6d4', icon: 'target' },
+  };
+
+  slides = [
+    { id: 's1', num: '01', kind: 'title', title: 'Northwind', subtitle: 'Autonomous dispatch for small trucking fleets.' },
+    { id: 's2', num: '02', kind: 'content', eyebrow: '02 — Problem', title: 'Small fleets bleed empty miles', bullets: [
+      'Fleets of 5–50 trucks lose ~18% of revenue running empty.',
+      'Dispatch still happens in spreadsheets and phone calls.',
+      'Enterprise TMS software starts at $50k/yr — out of reach.',
+    ]},
+    { id: 's3', num: '03', kind: 'content', eyebrow: '03 — Solution', title: 'An AI dispatcher that fills the truck', bullets: [
+      'Books, routes, and prices every load automatically.',
+      'Plugs into existing ELDs in under a day, and cuts empty miles by 31%.',
+      'Dispatchers move from firefighting to oversight.',
+    ]},
+    { id: 's4', num: '04', kind: 'metric', eyebrow: '04 — Traction', title: 'in nine months', bigMetric: '4.2×', stats: [
+      { value: '$840k', label: 'ARR · 62 fleets live' },
+      { value: '134%', label: 'net revenue retention' },
+      { value: '<5 mo', label: 'payback period' },
+    ]},
+    { id: 's5', num: '05', kind: 'dense', eyebrow: '05 — Why now', title: 'Why now', denseBullets: [
+      'ELD mandates now cover nearly every interstate carrier in the country.',
+      'Freight margins are compressed to the thinnest they have been in a decade.',
+      'Foundation models are finally cheap enough to reason about every single load.',
+      'Brokers are opening real-time APIs to partners for the very first time.',
+      'The driver shortage makes every empty mile materially more expensive.',
+      'Incumbent TMS vendors are still on-prem and priced per seat.',
+    ]},
+    { id: 's6', num: '06', kind: 'content', eyebrow: '06 — The ask', title: 'Raising $4M to fill more trucks', bullets: [
+      '18 months of runway to reach $5M ARR.',
+      'Capital goes to integrations and a go-to-market team.',
+      'Let\u2019s get trucks full.',
+    ]},
+  ];
+
+  lines = [
+    { id: 'l1', slide: 's1', ts: '00:00', text: 'Hi everyone — I\u2019m Dana, and this is Northwind. We build autonomous dispatch for small trucking fleets.' },
+    { id: 'l3', slide: 's2', ts: '00:19', flagCat: 'filler', flagCard: 'c2', flags: ['um', 'you know', 'basically'], text: 'So, um, the problem is that small fleets — you know, five to fifty trucks — basically lose around eighteen percent of revenue to empty miles.' },
+    { id: 'l4', slide: 's2', ts: '00:35', text: 'Dispatchers are stuck in spreadsheets and phone calls, and the software that fixes it starts at fifty grand a year.' },
+    { id: 'l5', slide: 's3', ts: '00:51', flagCat: 'clarity', flagCard: 'c3', flags: ['plugs into your ELDs in under a day and cuts empty miles thirty-one percent'], text: 'Northwind is an AI dispatcher — it books, routes, and prices loads automatically, plugs into your ELDs in under a day and cuts empty miles thirty-one percent.' },
+    { id: 'l6', slide: 's3', ts: '01:10', flagCat: 'alignment', flagCard: 'c4', flags: ['about a third'], text: 'In pilots we saw empty miles drop by about a third, which is real money back in month one.' },
+    { id: 'l7', slide: 's4', ts: '01:24', flagCat: 'structure', flagCard: 'c5', flags: ['Traction.'], text: 'Traction.' },
+    { id: 'l8', slide: 's4', ts: '01:27', flagCat: 'pacing', flagCard: 'c6', fast: true, text: 'We\u2019re at eight-forty in ARR, sixty-two fleets, one-thirty-four net retention, payback under five months — it\u2019s been a wild nine months.' },
+    { id: 'l9', slide: 's5', ts: '01:44', flagCat: 'slide', flagCard: 'c7', text: 'Why now — ELD mandates, margins compressing, models cheap enough per-load, brokers opening APIs, the driver shortage, incumbents stuck on-prem, and a few other tailwinds.' },
+    { id: 'l10', slide: 's6', ts: '02:02', text: 'So here\u2019s the ask — four million to reach five million in ARR over eighteen months. Let\u2019s get these trucks full.' },
+  ];
+
+  cards = [
+    { id: 'c1', cat: 'delivery', positive: true, slide: 's1', line: 'l1', title: 'Confident, grounded open', body: 'You set the stage in one breath — no throat-clearing, no apology. Keep exactly this energy as you move into the problem.' },
+    { id: 'c2', cat: 'filler', slide: 's2', line: 'l3', count: 7, action: 'Mute fillers', title: '7 filler words on this slide', body: '\u201Cum,\u201D \u201Cyou know,\u201D and \u201Cbasically\u201D crept in while you framed the problem. Swap each for a one-second pause — silence reads as confidence.' },
+    { id: 'c3', cat: 'clarity', slide: 's3', line: 'l5', bullet: 1, action: 'Split the idea', title: 'This bullet is doing too much', body: 'You bundled the integration speed and the 31% result into one breath. Split them so each win lands on its own.' },
+    { id: 'c4', cat: 'alignment', slide: 's3', line: 'l6', action: 'Say \u201C31%\u201D', title: 'Match the number on screen', body: 'The slide reads 31%, but you said \u201Cabout a third.\u201D Use the exact figure you put up — precise numbers earn investor trust.' },
+    { id: 'c5', cat: 'structure', slide: 's4', line: 'l7', action: 'Add transition', title: 'Add a bridge into traction', body: 'You jumped from solution straight to metrics with a single word. A line like \u201CSo — is it working? Here\u2019s nine months\u201D earns the turn.' },
+    { id: 'c6', cat: 'pacing', slide: 's4', line: 'l8', count: 184, action: 'Add a pause', title: 'You sped up to 184 WPM', body: 'Excitement spiked on the traction numbers and you raced. Slow to ~140 and pause after \u201C4.2×\u201D so the win actually registers.' },
+    { id: 'c7', cat: 'slide', slide: 's5', line: 'l9', count: 68, action: 'Trim the slide', title: 'Too much text to read aloud', body: '\u201CWhy now\u201D carries 68 words. Cut to three short phrases and speak the rest — an audience can\u2019t read and listen at the same time.' },
+  ];
+
+  metrics = { readiness: 78, wpm: '142', fillers: '23', talk: '6:42', words: '1,184' };
+
+  // ---------- icons ----------
+  icon(name, size, sw) {
+    size = size || 16; sw = sw || 1.7;
+    const E = React.createElement;
+    const ln = (x1, y1, x2, y2) => E('line', { x1, y1, x2, y2 });
+    const pa = (d) => E('path', { d });
+    const ci = (cx, cy, r) => E('circle', { cx, cy, r });
+    const re = (x, y, w, h, rx) => E('rect', { x, y, width: w, height: h, rx });
+    let c = [];
+    switch (name) {
+      case 'mic': c = [re(9, 2.5, 6, 11, 3), pa('M5 11a7 7 0 0 0 14 0'), ln(12, 18, 12, 22), ln(8.5, 22, 15.5, 22)]; break;
+      case 'speech': c = [pa('M21 11.5a8.5 8.5 0 0 1-12.2 7.7L3 21l1.8-5.8A8.5 8.5 0 1 1 21 11.5z'), ln(8.5, 10.5, 13.5, 10.5), ln(8.5, 13.5, 15.5, 13.5)]; break;
+      case 'gauge': c = [pa('M4 18a8 8 0 1 1 16 0'), ln(12, 18, 15.5, 11.5), ci(12, 18, 1)]; break;
+      case 'eye': c = [pa('M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z'), ci(12, 12, 3)]; break;
+      case 'layout': c = [re(3, 4, 18, 16, 2.5), ln(3, 9.5, 21, 9.5), ln(9, 9.5, 9, 20)]; break;
+      case 'route': c = [ci(6, 6, 2), ci(6, 18, 2), ci(18, 12, 2), pa('M8 6h6a4 4 0 0 1 0 8H8'), ln(8, 18, 14, 18)]; break;
+      case 'target': c = [ci(12, 12, 8.5), ci(12, 12, 4.5), ci(12, 12, 1)]; break;
+      case 'sparkle': c = [pa('M12 3l1.7 5.1a3 3 0 0 0 1.9 1.9L21 12l-5.4 1.7a3 3 0 0 0-1.9 1.9L12 21l-1.7-5.4a3 3 0 0 0-1.9-1.9L3 12l5.4-1.7a3 3 0 0 0 1.9-1.9z'), pa('M19 4l.6 1.6L21 6l-1.4.5L19 8l-.6-1.5L17 6l1.4-.4z')]; break;
+      case 'refresh': c = [pa('M21 12a9 9 0 1 1-2.6-6.4'), E('polyline', { points: '21 4 21 9.5 15.5 9.5' })]; break;
+      case 'download': c = [ln(12, 3, 12, 15), E('polyline', { points: '7.5 10.5 12 15 16.5 10.5' }), pa('M5 20.5h14')]; break;
+      case 'sun': c = [ci(12, 12, 4), ln(12, 2, 12, 4.5), ln(12, 19.5, 12, 22), ln(2, 12, 4.5, 12), ln(19.5, 12, 22, 12), ln(4.8, 4.8, 6.5, 6.5), ln(17.5, 17.5, 19.2, 19.2), ln(19.2, 4.8, 17.5, 6.5), ln(6.5, 17.5, 4.8, 19.2)]; break;
+      case 'moon': c = [pa('M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z')]; break;
+      case 'chevL': c = [E('polyline', { points: '14 6 9 12 14 18' })]; break;
+      case 'chevR': c = [E('polyline', { points: '10 6 15 12 10 18' })]; break;
+      case 'x': c = [ln(6, 6, 18, 18), ln(18, 6, 6, 18)]; break;
+      case 'check': c = [E('polyline', { points: '20 6.5 9.5 17.5 4.5 12.5' })]; break;
+      case 'link': c = [pa('M9.5 14.5a3.5 3.5 0 0 0 5 0l3-3a3.5 3.5 0 0 0-5-5l-1 1'), pa('M14.5 9.5a3.5 3.5 0 0 0-5 0l-3 3a3.5 3.5 0 0 0 5 5l1-1')]; break;
+      case 'clock': c = [ci(12, 12, 9), pa('M12 7.5V12l3 2')]; break;
+      case 'hash': c = [ln(4, 9, 20, 9), ln(4, 15, 20, 15), ln(10, 3, 8, 21), ln(16, 3, 14, 21)]; break;
+      case 'bolt': c = [pa('M13 2L4.5 13.5H11L11 22l8.5-11.5H13z')]; break;
+      case 'sync': c = [pa('M3 9a9 9 0 0 1 14.5-3.5L21 8'), pa('M21 15a9 9 0 0 1-14.5 3.5L3 16'), E('polyline', { points: '21 4 21 8 17 8' }), E('polyline', { points: '3 20 3 16 7 16' })]; break;
+      case 'play': c = [E('polygon', { points: '7 5 19 12 7 19' })]; break;
+      case 'upload': c = [ln(12, 16, 12, 4), E('polyline', { points: '7 9 12 4 17 9' }), pa('M5 20h14')]; break;
+      case 'grid': c = [re(3, 3, 7, 7, 1.5), re(14, 3, 7, 7, 1.5), re(3, 14, 7, 7, 1.5), re(14, 14, 7, 7, 1.5)]; break;
+      case 'doc': c = [pa('M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z'), E('polyline', { points: '14 3 14 8 19 8' }), ln(9, 13, 15, 13), ln(9, 16.5, 15, 16.5)]; break;
+      case 'plus': c = [ln(12, 5, 12, 19), ln(5, 12, 19, 12)]; break;
+      case 'arrow': c = [ln(4, 12, 19, 12), E('polyline', { points: '13 6 19 12 13 18' })]; break;
+    }
+    return E('svg', { width: size, height: size, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: sw, strokeLinecap: 'round', strokeLinejoin: 'round' }, c.map((el, i) => React.cloneElement(el, { key: i })));
+  }
+
+  // ---------- theme ----------
+  themeVars(theme) {
+    const dark = { '--bg': '#0a0a0c', '--panel': '#121216', '--panel-2': '#191920', '--panel-3': '#23232c', '--border': 'rgba(255,255,255,.07)', '--border-2': 'rgba(255,255,255,.13)', '--text': '#ededf2', '--text-2': '#9a9aa6', '--text-3': '#65656f', '--shadow': '0 1px 2px rgba(0,0,0,.4),0 12px 30px -12px rgba(0,0,0,.55)' };
+    const light = { '--bg': '#f4f4f6', '--panel': '#ffffff', '--panel-2': '#f5f5f7', '--panel-3': '#ebebef', '--border': 'rgba(9,9,11,.08)', '--border-2': 'rgba(9,9,11,.15)', '--text': '#16161b', '--text-2': '#56565f', '--text-3': '#9595a0', '--shadow': '0 1px 2px rgba(0,0,0,.04),0 12px 30px -14px rgba(0,0,0,.16)' };
+    return theme === 'light' ? light : dark;
+  }
+  applyTheme() {
+    const el = this.rootEl; if (!el) return;
+    const v = this.themeVars(this.state.theme);
+    Object.keys(v).forEach(k => el.style.setProperty(k, v[k]));
+    const a = this.props.accent || '#6366f1';
+    el.style.setProperty('--accent', a);
+    el.style.setProperty('--accent-soft', 'color-mix(in srgb,' + a + ' 16%,transparent)');
+    el.style.setProperty('--accent-border', 'color-mix(in srgb,' + a + ' 38%,transparent)');
+    el.style.setProperty('color-scheme', this.state.theme);
+  }
+  componentDidMount() {
+    const t = this.props.theme || 'dark';
+    if (t !== this.state.theme) this.setState({ theme: t }, () => this.applyTheme());
+    else this.applyTheme();
+  }
+  componentDidUpdate(prev) {
+    if (prev.accent !== this.props.accent || prev.theme !== this.props.theme) {
+      const t = this.props.theme || 'dark';
+      if (t !== this.state.theme) this.setState({ theme: t }, () => this.applyTheme());
+      else this.applyTheme();
+    }
+  }
+  componentWillUnmount() { (this._t || []).forEach(clearTimeout); }
+
+  // ---------- helpers ----------
+  setRoot = (el) => { this.rootEl = el; if (el) this.applyTheme(); };
+  setScroll = (el) => { this.scrollEl = el; };
+  cardById(id) { return this.cards.find(c => c.id === id); }
+  slideNum(id) { const s = this.slides.find(x => x.id === id); return s ? s.num : ''; }
+  lineTs(id) { const l = this.lines.find(x => x.id === id); return l ? l.ts : ''; }
+
+  selectCard = (card) => {
+    if (!card) return;
+    this.setState({ selectedCard: card.id, activeSlide: card.slide, activeLine: card.line });
+    requestAnimationFrame(() => {
+      const c = this.scrollEl; if (!c) return;
+      const el = c.querySelector('[data-line="' + card.line + '"]');
+      if (el) c.scrollTo({ top: el.offsetTop - 16, behavior: 'smooth' });
+    });
+  };
+  selectLine = (line) => () => this.setState({ activeSlide: line.slide, activeLine: line.id, selectedCard: line.flagCard || null });
+  selectSlide = (id) => () => this.setState({ activeSlide: id });
+  prevSlide = () => { const i = this.slides.findIndex(s => s.id === this.state.activeSlide); this.setState({ activeSlide: this.slides[Math.max(0, i - 1)].id }); };
+  nextSlide = () => { const i = this.slides.findIndex(s => s.id === this.state.activeSlide); this.setState({ activeSlide: this.slides[Math.min(this.slides.length - 1, i + 1)].id }); };
+  resolve = (id, kind) => (e) => { if (e) e.stopPropagation(); this.setState(s => ({ status: Object.assign({}, s.status, { [id]: kind }), selectedCard: s.selectedCard === id ? null : s.selectedCard })); };
+  restoreAll = () => this.setState({ status: {}, selectedCard: null });
+  setFilter = (cat) => () => this.setState(s => ({ filter: s.filter === cat ? null : cat }));
+  toggleTheme = () => this.setState(s => ({ theme: s.theme === 'dark' ? 'light' : 'dark' }), () => this.applyTheme());
+  exportNoop = () => {};
+
+  runAnalysis(reset) {
+    (this._t || []).forEach(clearTimeout);
+    this._t = [];
+    this.setState({ app: 'analyzing', analyzingStep: 0, selectedCard: null });
+    for (let i = 1; i <= 4; i++) this._t.push(setTimeout(() => this.setState({ analyzingStep: i }), i * 620));
+    this._t.push(setTimeout(() => this.setState(s => ({ app: 'results', status: reset ? {} : s.status, activeSlide: 's1' })), 2900));
+  }
+  rerun = () => this.runAnalysis(false);
+  startSample = () => this.runAnalysis(true);
+
+  // ---------- upload / import ----------
+  goToUpload = () => this.setState({ app: 'upload' });
+  backToResults = () => this.setState({ app: 'results' });
+  setSlidesInput = (el) => { this.slidesInput = el; };
+  setTranscriptInput = (el) => { this.transcriptInput = el; };
+  pickSlides = () => { if (this.slidesInput) this.slidesInput.click(); };
+  pickTranscript = () => { if (this.transcriptInput) this.transcriptInput.click(); };
+  addSlides(fileList) {
+    const arr = Array.from(fileList || []);
+    if (!arr.length) return;
+    const mapped = arr.map(f => {
+      const isImage = /^image\//.test(f.type);
+      return { name: f.name, isImage, url: isImage ? URL.createObjectURL(f) : null, ext: (f.name.split('.').pop() || 'FILE').toUpperCase() };
+    });
+    this.setState(s => ({ slidesFiles: s.slidesFiles.concat(mapped), dragTarget: null }));
+  }
+  onSlidesSelected = (e) => { this.addSlides(e.target.files); e.target.value = ''; };
+  onSlidesDrop = (e) => { e.preventDefault(); this.addSlides(e.dataTransfer.files); };
+  onSlidesDragOver = (e) => { e.preventDefault(); if (this.state.dragTarget !== 'slides') this.setState({ dragTarget: 'slides' }); };
+  onTranscriptDragOver = (e) => { e.preventDefault(); if (this.state.dragTarget !== 'transcript') this.setState({ dragTarget: 'transcript' }); };
+  onDragLeave = () => { if (this.state.dragTarget) this.setState({ dragTarget: null }); };
+  clearSlides = () => this.setState({ slidesFiles: [] });
+  loadTranscriptFile(file) {
+    if (!file) return;
+    const r = new FileReader();
+    r.onload = () => this.setState({ uploadTab: 'file', transcriptName: file.name, transcriptText: String(r.result || '') });
+    r.readAsText(file);
+  }
+  onTranscriptSelected = (e) => { this.loadTranscriptFile(e.target.files[0]); e.target.value = ''; };
+  onTranscriptDrop = (e) => { e.preventDefault(); this.setState({ dragTarget: null }); this.loadTranscriptFile(e.dataTransfer.files[0]); };
+  onPaste = (e) => { const v = e.target.value; this.setState({ transcriptText: v, transcriptName: v.trim() ? 'Pasted transcript' : null }); };
+  clearTranscript = () => this.setState({ transcriptName: null, transcriptText: '' });
+  setTabFile = () => this.setState({ uploadTab: 'file' });
+  setTabPaste = () => this.setState({ uploadTab: 'paste' });
+  startCoaching = () => { if (this.state.slidesFiles.length && this.state.transcriptText.trim()) this.runAnalysis(true); };
+
+  buildContent(line) {
+    const E = React.createElement;
+    const flags = line.flags || [];
+    if (!flags.length || line.fast) return line.text;
+    const color = this.cats[line.flagCat].color;
+    const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const re = new RegExp('(' + flags.map(esc).join('|') + ')', 'g');
+    const set = {}; flags.forEach(f => set[f] = true);
+    const onClick = (e) => { e.stopPropagation(); if (line.flagCard) this.selectCard(this.cardById(line.flagCard)); };
+    return line.text.split(re).map((p, i) => set[p]
+      ? E('span', { key: i, onClick, style: { textDecoration: 'underline', textDecorationStyle: 'wavy', textDecorationColor: color, textDecorationThickness: '1.5px', textUnderlineOffset: '3px', cursor: 'pointer', color: 'var(--text)' } }, p)
+      : p);
+  }
+
+  filledPlay(size) { return React.createElement('svg', { width: size, height: size, viewBox: '0 0 24 24', fill: 'currentColor' }, React.createElement('path', { d: 'M8 5.2v13.6a1 1 0 0 0 1.5.86l11-6.8a1 1 0 0 0 0-1.72l-11-6.8A1 1 0 0 0 8 5.2z' })); }
+  scoreColor(v) { return v >= 80 ? '#22c55e' : v >= 65 ? '#f59e0b' : '#f43f5e'; }
+  scoreLabelText(v) { return v >= 80 ? 'Stage-ready' : v >= 65 ? 'Almost there' : 'Needs work'; }
+
+  renderVals() {
+    const st = this.state;
+    const E = React.createElement;
+    const compact = !!this.props.compact;
+    const active = st.activeSlide;
+    const slide = this.slides.find(s => s.id === active) || this.slides[0];
+    const idx = this.slides.findIndex(s => s.id === active);
+    const selCard = st.selectedCard ? this.cardById(st.selectedCard) : null;
+
+    // slide view
+    const activeBullet = (selCard && selCard.slide === active && selCard.bullet != null) ? selCard.bullet : -1;
+    const bullets = (slide.bullets || []).map((text, i) => {
+      const hot = i === activeBullet;
+      return {
+        text,
+        rowStyle: 'display:flex;gap:2cqw;align-items:flex-start;border-radius:1.4cqw;padding:' + (hot ? '1.2cqh 1.6cqw;margin:-1.2cqh -1.6cqw;' : '0;') + (hot ? 'background:color-mix(in srgb,var(--accent) 12%,transparent);box-shadow:inset 0 0 0 1.5px var(--accent-border);transition:all .2s;' : 'transition:all .2s;'),
+        markerStyle: 'width:1.7cqw;height:1.7cqw;border-radius:.5cqw;background:var(--accent);margin-top:1.5cqh;flex:none;' + (hot ? 'box-shadow:0 0 0 .8cqw var(--accent-soft);' : ''),
+        textStyle: 'font-size:3.5cqw;line-height:1.36;color:' + (hot ? '#16161b' : '#3a3a44') + ';font-weight:' + (hot ? '550' : '450') + ';',
+      };
+    });
+    const slideView = {
+      isTitle: slide.kind === 'title', isContent: slide.kind === 'content', isMetric: slide.kind === 'metric', isDense: slide.kind === 'dense',
+      title: slide.title, subtitle: slide.subtitle, eyebrow: slide.eyebrow, bigMetric: slide.bigMetric,
+      bullets, stats: slide.stats || [], denseBullets: slide.denseBullets || [],
+    };
+
+    // slide link ring + badge
+    const linked = selCard && selCard.slide === active;
+    const lc = linked ? this.cats[selCard.cat].color : null;
+    const slideRingStyle = linked
+      ? 'position:absolute;inset:0;border-radius:13px;pointer-events:none;box-shadow:inset 0 0 0 3px ' + lc + ';transition:box-shadow .2s;'
+      : 'position:absolute;inset:0;border-radius:13px;pointer-events:none;box-shadow:inset 0 0 0 0 transparent;';
+    const slideBadge = {
+      show: !!linked,
+      text: linked ? this.cats[selCard.cat].label : '',
+      icon: linked ? this.icon(this.cats[selCard.cat].icon, 12, 2) : null,
+      style: linked ? 'position:absolute;top:3.5cqh;right:3.5cqw;display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:8px;font-size:11px;font-weight:600;color:#fff;background:' + lc + ';box-shadow:0 4px 12px rgba(0,0,0,.18);animation:scfade .25s ease both;' : '',
+    };
+
+    // thumbnails
+    const openBySlide = {};
+    this.cards.forEach(c => { if (!st.status[c.id]) openBySlide[c.slide] = (openBySlide[c.slide] || 0) + 1; });
+    const thumbs = this.slides.map(s => {
+      const on = s.id === active;
+      return {
+        num: s.num, title: s.title,
+        onClick: this.selectSlide(s.id),
+        hasFeedback: !!openBySlide[s.id],
+        dotStyle: 'position:absolute;top:7px;right:7px;width:7px;height:7px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 2px var(--panel);',
+        style: 'position:relative;flex:none;width:124px;height:74px;border-radius:9px;padding:9px 10px;display:flex;flex-direction:column;gap:5px;cursor:pointer;text-align:left;transition:all .16s;background:' + (on ? 'var(--panel-2)' : 'var(--panel)') + ';border:1.5px solid ' + (on ? 'var(--accent-border)' : 'var(--border)') + ';box-shadow:' + (on ? '0 0 0 3px var(--accent-soft)' : 'none') + ';',
+      };
+    });
+
+    // metrics chips
+    const metricChips = [
+      { icon: this.icon('gauge', 13, 1.8), value: this.metrics.wpm, label: 'avg WPM' },
+      { icon: this.icon('speech', 13, 1.8), value: this.metrics.fillers, label: 'fillers' },
+      { icon: this.icon('clock', 13, 1.8), value: this.metrics.talk, label: 'talk time' },
+      { icon: this.icon('hash', 13, 1.8), value: this.metrics.words, label: 'words' },
+    ];
+
+    // transcript groups
+    const groups = [];
+    this.lines.forEach(l => {
+      let g = groups[groups.length - 1];
+      if (!g || g.slideId !== l.slide) {
+        const s = this.slides.find(x => x.id === l.slide);
+        g = { slideId: l.slide, num: s.num, title: s.title, lines: [] };
+        groups.push(g);
+      }
+      const on = st.activeLine === l.id;
+      const cc = l.flagCat ? this.cats[l.flagCat].color : 'var(--accent)';
+      g.lines.push({
+        id: l.id, ts: l.ts,
+        content: this.buildContent(l),
+        wpmChip: !!l.fast,
+        onClick: this.selectLine(l),
+        textStyle: 'font-size:13.5px;line-height:1.55;color:' + (on ? 'var(--text)' : 'var(--text-2)') + ';',
+        rowStyle: 'display:flex;gap:11px;padding:' + (compact ? '7px 10px' : '9px 11px') + ';border-radius:10px;cursor:pointer;margin:2px 4px;transition:background .16s,box-shadow .16s;animation:scfade .3s ease both;' + (on ? 'background:color-mix(in srgb,' + cc + ' 9%,transparent);box-shadow:inset 2.5px 0 0 ' + cc + ';' : ''),
+      });
+    });
+
+    // cards
+    const open = this.cards.filter(c => !st.status[c.id]);
+    const filtered = open.filter(c => !st.filter || c.cat === st.filter);
+    const cardVals = filtered.map(card => {
+      const cc = this.cats[card.cat]; const color = cc.color;
+      const sel = st.selectedCard === card.id;
+      return {
+        title: card.title, body: card.body, catLabel: cc.label,
+        icon: this.icon(cc.icon, 15, 1.8),
+        slidePill: 'Slide ' + this.slideNum(card.slide),
+        ts: this.lineTs(card.line),
+        hasCount: card.count != null,
+        countText: card.cat === 'pacing' ? card.count + ' WPM' : (card.cat === 'slide' ? card.count + ' words' : '×' + card.count),
+        applyLabel: card.action || 'Got it',
+        onSelect: () => this.selectCard(card),
+        onDismiss: this.resolve(card.id, 'dismissed'),
+        onDismissX: this.resolve(card.id, 'dismissed'),
+        onApply: this.resolve(card.id, 'applied'),
+        onGotoSlide: (e) => { e.stopPropagation(); this.setState({ activeSlide: card.slide, selectedCard: card.id, activeLine: card.line }); },
+        style: 'position:relative;background:' + (sel ? 'color-mix(in srgb,' + color + ' 8%,var(--panel-2))' : 'var(--panel-2)') + ';border:1px solid ' + (sel ? 'color-mix(in srgb,' + color + ' 45%,transparent)' : 'var(--border)') + ';border-radius:13px;padding:' + (compact ? '12px 13px 12px 15px' : '14px 15px 14px 17px') + ';cursor:pointer;overflow:hidden;transition:border-color .16s,background .16s,box-shadow .16s;animation:scfade .32s ease both;' + (sel ? 'box-shadow:0 0 0 3px color-mix(in srgb,' + color + ' 13%,transparent),var(--shadow);' : ''),
+        stripeStyle: 'position:absolute;left:0;top:0;bottom:0;width:3px;background:' + color + ';opacity:' + (sel ? '1' : '.55') + ';',
+        iconWrap: 'width:27px;height:27px;border-radius:8px;display:flex;align-items:center;justify-content:center;flex:none;color:' + color + ';background:color-mix(in srgb,' + color + ' 15%,transparent);',
+        labelStyle: 'color:' + color + ';font-size:10.5px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;',
+        countStyle: 'font-family:\'Geist Mono\',monospace;font-size:11px;font-weight:600;color:' + color + ';background:color-mix(in srgb,' + color + ' 13%,transparent);padding:2px 7px;border-radius:6px;',
+        applyStyle: card.positive
+          ? 'height:27px;padding:0 12px;border-radius:7px;border:1px solid color-mix(in srgb,#22c55e 40%,transparent);background:color-mix(in srgb,#22c55e 14%,transparent);color:#22c55e;font-size:12px;font-weight:600;cursor:pointer;transition:all .15s;'
+          : 'height:27px;padding:0 12px;border-radius:7px;border:none;background:var(--accent);color:#fff;font-size:12px;font-weight:600;cursor:pointer;transition:all .15s;box-shadow:0 3px 10px var(--accent-soft);',
+      };
+    });
+
+    // filter chips
+    const counts = {}; open.forEach(c => counts[c.cat] = (counts[c.cat] || 0) + 1);
+    const present = Object.keys(this.cats).filter(k => counts[k]);
+    const mkChip = (key, label, count, color, iconName) => {
+      const on = st.filter === key;
+      return {
+        label, count, showIcon: !!iconName, icon: iconName ? this.icon(iconName, 12, 2) : null,
+        onClick: this.setFilter(key),
+        iconStyle: 'display:grid;place-items:center;color:' + (color || 'currentColor') + ';',
+        style: 'display:inline-flex;align-items:center;gap:6px;flex:none;height:27px;padding:0 10px;border-radius:20px;font-size:12px;font-weight:500;cursor:pointer;transition:all .15s;border:1px solid ' + (on ? (color ? 'color-mix(in srgb,' + color + ' 45%,transparent)' : 'var(--accent-border)') : 'var(--border)') + ';background:' + (on ? (color ? 'color-mix(in srgb,' + color + ' 12%,transparent)' : 'var(--accent-soft)') : 'var(--panel-2)') + ';color:' + (on && !color ? 'var(--accent)' : 'var(--text-2)') + ';',
+        countStyle: 'font-family:\'Geist Mono\',monospace;font-size:10.5px;color:var(--text-3);',
+      };
+    };
+    const filterChips = [mkChip(null, 'All', open.length, null, null)]
+      .concat(present.map(k => mkChip(k, this.cats[k].label, counts[k], this.cats[k].color, this.cats[k].icon)));
+
+    // score ring
+    const score = this.metrics.readiness;
+    const sc = this.scoreColor(score);
+    const r = 15, circ = 2 * Math.PI * r, off = circ * (1 - score / 100);
+    const scoreRing = E('svg', { width: 34, height: 34, viewBox: '0 0 34 34', style: { transform: 'rotate(-90deg)' } }, [
+      E('circle', { key: 'b', cx: 17, cy: 17, r, fill: 'none', stroke: 'var(--panel-3)', strokeWidth: 3.2 }),
+      E('circle', { key: 'f', cx: 17, cy: 17, r, fill: 'none', stroke: sc, strokeWidth: 3.2, strokeDasharray: circ, strokeDashoffset: off, strokeLinecap: 'round', style: { transition: 'stroke-dashoffset .6s ease' } }),
+    ]);
+
+    // analyze steps
+    const stepTexts = ['Transcribing your audio', 'Aligning slides to what you said', 'Scoring pacing & delivery', 'Writing your coaching notes'];
+    const analyzeSteps = stepTexts.map((t, i) => {
+      const done = i < st.analyzingStep, cur = i === st.analyzingStep;
+      return {
+        text: t,
+        glyph: done ? this.icon('check', 13, 2.4) : null,
+        dot: 'width:22px;height:22px;border-radius:50%;flex:none;display:grid;place-items:center;transition:all .25s;' + (done ? 'background:#22c55e;color:#fff;' : cur ? 'border:2px solid var(--accent);border-top-color:transparent;animation:scspin .9s linear infinite;' : 'border:2px solid var(--border-2);'),
+        textStyle: 'font-size:13.5px;transition:color .25s;color:' + (done ? 'var(--text)' : cur ? 'var(--text)' : 'var(--text-3)') + ';font-weight:' + (cur ? '500' : '400') + ';',
+      };
+    });
+
+    const appliedN = Object.values(st.status).filter(v => v === 'applied').length;
+    const dismissedN = Object.values(st.status).filter(v => v === 'dismissed').length;
+
+    // upload / import screen
+    const sf = st.slidesFiles;
+    const hasSlides = sf.length > 0;
+    const slidesFilesView = sf.map((f, i) => ({
+      name: f.name, idx: String(i + 1).padStart(2, '0'),
+      thumb: f.isImage
+        ? React.createElement('img', { src: f.url, alt: f.name, style: { width: '100%', height: '100%', objectFit: 'cover' } })
+        : React.createElement('span', { style: { fontFamily: "'Geist Mono',monospace", fontSize: '10px', fontWeight: 600, color: 'var(--text-3)' } }, f.ext),
+    }));
+    const tText = st.transcriptText || '';
+    const hasTranscript = tText.trim().length > 0;
+    const tWords = tText.trim() ? tText.trim().split(/\s+/).length : 0;
+    const ready = hasSlides && hasTranscript;
+    const dragS = st.dragTarget === 'slides', dragT = st.dragTarget === 'transcript';
+    const uploadCard = (drag, has) => 'border-radius:14px;padding:16px;transition:border-color .16s,background .16s;background:' + (drag ? 'color-mix(in srgb,var(--accent) 7%,var(--panel))' : 'var(--panel)') + ';border:1.5px ' + (drag ? 'solid var(--accent)' : (has ? 'solid var(--border)' : 'dashed var(--border-2)')) + ';';
+    const tabStyle = (on) => 'height:24px;padding:0 11px;border:none;border-radius:7px;font-size:11.5px;font-weight:600;cursor:pointer;transition:all .15s;background:' + (on ? 'var(--panel)' : 'transparent') + ';color:' + (on ? 'var(--text)' : 'var(--text-3)') + ';box-shadow:' + (on ? '0 1px 3px rgba(0,0,0,.18)' : 'none') + ';';
+    const readyHint = ready ? '' : (!hasSlides && !hasTranscript ? 'Add slides & transcript' : (!hasSlides ? 'Add slides to continue' : 'Add a transcript to continue'));
+    const startBtnStyle = ready
+      ? 'display:inline-flex;align-items:center;gap:6px;height:40px;padding:0 18px;border-radius:10px;border:none;background:var(--accent);color:#fff;font-size:13.5px;font-weight:600;cursor:pointer;transition:all .16s;box-shadow:0 5px 16px var(--accent-soft);'
+      : 'display:inline-flex;align-items:center;gap:6px;height:40px;padding:0 18px;border-radius:10px;border:1px solid var(--border);background:var(--panel-2);color:var(--text-3);font-size:13.5px;font-weight:600;cursor:not-allowed;transition:all .16s;';
+
+    return {
+      setRoot: this.setRoot, setScroll: this.setScroll,
+      title: 'Northwind — Seed Pitch',
+      logoIcon: this.filledPlay(13),
+      isResults: st.app === 'results',
+      isSuccess: st.app === 'results' && open.length === 0,
+      hasCards: st.app === 'results' && cardVals.length > 0,
+      isAnalyzing: st.app === 'analyzing',
+      isUpload: st.app === 'upload',
+      hasExisting: true,
+      notResults: st.app !== 'results',
+      slidesCardStyle: uploadCard(dragS, hasSlides),
+      transcriptCardStyle: uploadCard(dragT, hasTranscript),
+      hasSlides, noSlides: !hasSlides,
+      slidesFiles: slidesFilesView,
+      slidesCount: sf.length + (sf.length === 1 ? ' slide' : ' slides'),
+      slidesBadge: hasSlides ? (sf.length + ' added') : 'Required',
+      slidesBadgeStyle: hasSlides ? 'font-size:11px;font-weight:600;color:#22c55e;' : 'font-size:10.5px;font-weight:500;color:var(--text-3);border:1px solid var(--border);border-radius:20px;padding:2px 9px;',
+      showChip: st.uploadTab === 'file' && hasTranscript,
+      showFileDrop: st.uploadTab === 'file' && !hasTranscript,
+      showPaste: st.uploadTab === 'paste',
+      tabFileStyle: tabStyle(st.uploadTab === 'file'),
+      tabPasteStyle: tabStyle(st.uploadTab === 'paste'),
+      transcriptName: st.transcriptName || 'transcript.txt',
+      transcriptText: tText,
+      transcriptWords: tWords ? (tWords.toLocaleString() + ' words') : '',
+      transcriptPreview: tText.trim().slice(0, 180) + (tText.trim().length > 180 ? '…' : ''),
+      readyHint, startBtnStyle,
+      layoutIcon: this.icon('layout', 15, 1.8), speechIcon: this.icon('speech', 15, 1.8),
+      docIcon: this.icon('doc', 15, 1.7), micIcon: this.icon('mic', 14, 1.8),
+      plusIcon: this.icon('plus', 15, 2), arrowIcon: this.icon('arrow', 14, 2),
+      goToUpload: this.goToUpload, backToResults: this.backToResults,
+      setSlidesInput: this.setSlidesInput, setTranscriptInput: this.setTranscriptInput,
+      pickSlides: this.pickSlides, pickTranscript: this.pickTranscript,
+      onSlidesSelected: this.onSlidesSelected, onTranscriptSelected: this.onTranscriptSelected,
+      onSlidesDrop: this.onSlidesDrop, onTranscriptDrop: this.onTranscriptDrop,
+      onSlidesDragOver: this.onSlidesDragOver, onTranscriptDragOver: this.onTranscriptDragOver, onDragLeave: this.onDragLeave,
+      clearSlides: this.clearSlides, clearTranscript: this.clearTranscript,
+      onPaste: this.onPaste, setTabFile: this.setTabFile, setTabPaste: this.setTabPaste,
+      startCoaching: this.startCoaching,
+      scoreRing, scoreText: String(score), scoreLabel: this.scoreLabelText(score),
+      scoreLabelStyle: 'font-size:12.5px;font-weight:600;color:' + sc + ';',
+      refreshIcon: this.icon('refresh', 14, 1.9), downloadIcon: this.icon('download', 14, 1.9),
+      themeIcon: this.icon(st.theme === 'dark' ? 'sun' : 'moon', 16, 1.8),
+      sparkleIcon: this.icon('sparkle', 17, 1.6), syncIcon: this.icon('sync', 11, 1.8),
+      chevLeft: this.icon('chevL', 16, 2), chevRight: this.icon('chevR', 16, 2),
+      xIcon: this.icon('x', 13, 2), linkIcon: this.icon('link', 12, 1.8),
+      boltIcon: this.icon('bolt', 10, 0), bigCheckIcon: this.icon('check', 28, 2.4),
+      uploadIcon: this.icon('upload', 19, 1.9), playIcon: this.filledPlay(12),
+      slideCounter: slide.num + ' / 0' + this.slides.length,
+      slideView, slideRingStyle, slideBadge, thumbs, metricChips,
+      transcriptGroups: groups,
+      cards: cardVals, filterChips, openCount: String(open.length),
+      coachSubtitle: open.length === 1 ? '1 suggestion' : open.length + ' suggestions',
+      analyzeSteps,
+      resolveSummary: appliedN + ' applied · ' + dismissedN + ' dismissed',
+      restoreAll: this.restoreAll, rerun: this.rerun, startSample: this.startSample,
+      toggleTheme: this.toggleTheme, exportNoop: this.exportNoop,
+      prevSlide: this.prevSlide, nextSlide: this.nextSlide,
+    };
+  }
+}
+</script>
+</body>
+</html>

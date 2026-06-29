@@ -1,8 +1,32 @@
 services:
-  coach:
-    build: .
-    image: lectern-coach
-    container_name: lectern-coach
-    ports:
-      - "8080:80"
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: slidecoach
+      POSTGRES_PASSWORD: slidecoach
+      POSTGRES_DB: slidecoach
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U slidecoach"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
     restart: unless-stopped
+
+  api:
+    build: ./api
+    environment:
+      DATABASE_URL: postgresql+psycopg://slidecoach:slidecoach@db:5432/slidecoach
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "8000:8000"
+    restart: unless-stopped
+
+  # web (built React app served by nginx + reverse-proxy /api -> api) is added in Phase 5.
+
+volumes:
+  pgdata:

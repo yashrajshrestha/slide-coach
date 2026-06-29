@@ -95,7 +95,7 @@ two screens.
 
 ## Files to create
 
-- `~/projects/creative-monday-leadership-coach/index.html` — the entire app (HTML + CSS + JS inline).
+- `~/projects/slide-coach/index.html` — the entire app (HTML + CSS + JS inline).
 
 ## Verification
 
